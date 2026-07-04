@@ -1,0 +1,77 @@
+.viewer
+{
+	position: relative;
+	flex: 1;
+	overflow: hidden;
+	background-color: var(--color-background);
+	touch-action: none;
+	cursor: grab;
+}
+
+.viewer:active
+{
+	cursor: grabbing;
+}
+
+.photo
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	transform-origin: 0 0;
+	max-width: none;
+	user-select: none;
+	-webkit-user-drag: none;
+}
+
+.photoLoading
+{
+	visibility: hidden;
+}
+
+.hint
+{
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	color: var(--color-text-muted);
+}
+
+.controls
+{
+	position: absolute;
+	left: 50%;
+	bottom: var(--space-l);
+	transform: translateX(-50%);
+	display: flex;
+	gap: var(--space-s);
+	opacity: 0.35;
+	transition: opacity 0.15s ease;
+}
+
+.viewer:hover .controls
+{
+	opacity: 1;
+}
+
+.controlButton
+{
+	width: 40px;
+	height: 40px;
+	border: none;
+	border-radius: var(--radius-m);
+	background-color: var(--color-surface-raised);
+	box-shadow: 0 1px 4px var(--color-shadow);
+	font-size: var(--font-size-title);
+	line-height: 1;
+	cursor: pointer;
+}
+
+.controlButton:hover
+{
+	background-color: var(--color-accent);
+	color: var(--color-accent-contrast);
+}
