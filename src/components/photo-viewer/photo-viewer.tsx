@@ -4,6 +4,7 @@ import { filteredItems } from '../../stores/filter.ts';
 import { layoutState, setViewerMode } from '../../stores/layout.ts';
 import { currentIndex, currentItem, selectByOffset } from '../../stores/selection.ts';
 import { isEditableTarget } from '../../utils/is-editable-target.ts';
+import { isSettingsDialogOpen } from '../settings-dialog/settings-dialog.tsx';
 import styles from './photo-viewer.module.css';
 
 const MAX_SCALE = 8;
@@ -179,8 +180,11 @@ export function PhotoViewer()
 
 	const handleKeyDown = ( event: KeyboardEvent ): void =>
 	{
-		// The photo pane is hidden in map-only layout mode.
-		if ( layoutState.layoutMode === 'map' || isEditableTarget( event.target ) )
+		// The photo pane is hidden in map-only layout mode; the settings
+		// dialog owns the keyboard while it is open.
+		if ( layoutState.layoutMode === 'map'
+			|| isSettingsDialogOpen()
+			|| isEditableTarget( event.target ) )
 		{
 			return;
 		}

@@ -1,5 +1,5 @@
 import { createSignal } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { settingsState, updateLayoutSettings } from './settings.ts';
 
 /** Which panes are visible: both, photos only, or map only. */
 export type LayoutMode = 'split' | 'photos' | 'map';
@@ -16,27 +16,29 @@ export type PaneOrder = 'photos-first' | 'map-first';
  */
 export type ViewerMode = 'grid' | 'single';
 
-type PersistedLayoutState = {
-	layoutMode: LayoutMode,
-	splitOrientation: SplitOrientation,
-	paneOrder: PaneOrder,
-	/** Fraction of the main axis occupied by the photo pane (0..1). */
-	splitRatio: number,
+/**
+ * Reactive view over the persisted layout settings, kept as the stable
+ * API components use. The actual values live in the settings store and
+ * persist through it.
+ */
+export const layoutState = {
+	get layoutMode(): LayoutMode
+	{
+		return settingsState.layout.mode;
+	},
+	get splitOrientation(): SplitOrientation
+	{
+		return settingsState.layout.splitOrientation;
+	},
+	get paneOrder(): PaneOrder
+	{
+		return settingsState.layout.paneOrder;
+	},
+	get splitRatio(): number
+	{
+		return settingsState.layout.splitRatio;
+	},
 };
-
-const LAYOUT_STORAGE_KEY = 'logpix.layout';
-
-const defaultLayout: PersistedLayoutState = {
-	layoutMode: 'split',
-	splitOrientation: 'horizontal',
-	paneOrder: 'photos-first',
-	splitRatio: 0.5,
-};
-
-const [ layoutState, setLayoutState ] = createStore<PersistedLayoutState>( loadLayout() );
-
-/** Reactive layout state (mode, orientation, pane order, split ratio). */
-export { layoutState };
 
 const [ viewerMode, setViewerModeSignal ] = createSignal<ViewerMode>( 'grid' );
 
@@ -56,8 +58,7 @@ export function setViewerMode( mode: ViewerMode ): void
  */
 export function setLayoutMode( mode: LayoutMode ): void
 {
-	setLayoutState( 'layoutMode', mode );
-	persistLayout();
+	updateLayoutSettings( { mode } );
 }
 
 /**
@@ -65,11 +66,9 @@ export function setLayoutMode( mode: LayoutMode ): void
  */
 export function toggleSplitOrientation(): void
 {
-	setLayoutState(
-		'splitOrientation',
-		( layoutState.splitOrientation === 'horizontal' ) ? 'vertical' : 'horizontal',
-	);
-	persistLayout();
+	updateLayoutSettings( {
+		splitOrientation: ( layoutState.splitOrientation === 'horizontal' ) ? 'vertical' : 'horizontal',
+	} );
 }
 
 /**
@@ -77,11 +76,9 @@ export function toggleSplitOrientation(): void
  */
 export function togglePaneOrder(): void
 {
-	setLayoutState(
-		'paneOrder',
-		( layoutState.paneOrder === 'photos-first' ) ? 'map-first' : 'photos-first',
-	);
-	persistLayout();
+	updateLayoutSettings( {
+		paneOrder: ( layoutState.paneOrder === 'photos-first' ) ? 'map-first' : 'photos-first',
+	} );
 }
 
 /**
@@ -89,69 +86,5 @@ export function togglePaneOrder(): void
  */
 export function setSplitRatio( ratio: number ): void
 {
-	setLayoutState( 'splitRatio', Math.min( 0.9, Math.max( 0.1, ratio ) ) );
-	persistLayout();
-}
-
-function persistLayout(): void
-{
-	try
-	{
-		localStorage.setItem( LAYOUT_STORAGE_KEY, JSON.stringify( layoutState ) );
-	}
-	catch
-	{
-		// Storage may be unavailable; layout is then session-only.
-	}
-}
-
-function loadLayout(): PersistedLayoutState
-{
-	try
-	{
-		const raw = localStorage.getItem( LAYOUT_STORAGE_KEY );
-
-		if ( raw === null )
-		{
-			return defaultLayout;
-		}
-
-		const parsed: unknown = JSON.parse( raw );
-
-		if ( typeof parsed !== 'object' || parsed === null )
-		{
-			return defaultLayout;
-		}
-
-		const candidate = parsed as Partial<PersistedLayoutState>;
-
-		return {
-			layoutMode: isOneOf( candidate.layoutMode, [ 'split', 'photos', 'map' ] )
-				? candidate.layoutMode
-				: defaultLayout.layoutMode,
-			splitOrientation: isOneOf( candidate.splitOrientation, [ 'horizontal', 'vertical' ] )
-				? candidate.splitOrientation
-				: defaultLayout.splitOrientation,
-			paneOrder: isOneOf( candidate.paneOrder, [ 'photos-first', 'map-first' ] )
-				? candidate.paneOrder
-				: defaultLayout.paneOrder,
-			splitRatio: ( typeof candidate.splitRatio === 'number'
-					&& candidate.splitRatio > 0
-					&& candidate.splitRatio < 1 )
-				? candidate.splitRatio
-				: defaultLayout.splitRatio,
-		};
-	}
-	catch
-	{
-		return defaultLayout;
-	}
-}
-
-function isOneOf<Option extends string>(
-	value: unknown,
-	options: readonly Option[],
-): value is Option
-{
-	return ( typeof value === 'string' ) && ( options as readonly string[] ).includes( value );
+	updateLayoutSettings( { splitRatio: Math.min( 0.9, Math.max( 0.1, ratio ) ) } );
 }

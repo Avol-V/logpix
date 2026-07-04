@@ -114,10 +114,10 @@ pub fn extract_photo_metadata(exif: &Exif) -> PhotoMetadata {
 /// values, including the common all-zero placeholder.
 pub(crate) fn normalize_exif_datetime(raw: &str) -> Option<String> {
 	let trimmed = raw.trim_matches(char::from(0)).trim();
-	if trimmed.len() < 19 || !trimmed.is_char_boundary(19) {
+	if trimmed.len() < 19 {
 		return None;
 	}
-	let bytes = trimmed[..19].as_bytes();
+	let bytes = &trimmed.as_bytes()[..19];
 
 	let digits = |range: std::ops::Range<usize>| -> Option<u32> {
 		let mut value: u32 = 0;

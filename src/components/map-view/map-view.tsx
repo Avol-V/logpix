@@ -1,25 +1,46 @@
 import { Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import maplibregl from 'maplibre-gl';
-import type { Map as MapLibreMap, Popup } from 'maplibre-gl';
+import type { Map as MapLibreMap, Popup, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { filteredItems, itemIndexById } from '../../stores/filter.ts';
 import { layoutState, setLayoutMode, setViewerMode } from '../../stores/layout.ts';
 import { libraryState } from '../../stores/library.ts';
 import { currentItem, selectItem } from '../../stores/selection.ts';
+import { settingsState } from '../../stores/settings.ts';
 import type { MediaItem } from '../../types/media-item.ts';
+import { applyLabelLanguage } from '../../utils/apply-label-language.ts';
+import type { MapStyleLike } from '../../utils/apply-label-language.ts';
 import { buildPhotoFeatures } from '../../utils/build-photo-features.ts';
 import type { PhotoFeature } from '../../utils/build-photo-features.ts';
 import { computeGeoBounds } from '../../utils/compute-geo-bounds.ts';
 import { renderMapPopupContent } from '../map-popup/map-popup.ts';
 import { createPhotoMarkersController } from './photo-markers-controller.ts';
+import { createThumbnailMarkersController } from './thumbnail-markers-controller.ts';
 import styles from './map-view.module.css';
 
 const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const MARKER_DATA_DEBOUNCE_MS = 120;
 
+// Rendered when the style cannot be fetched (offline): photos and
+// overlays still work over a blank background.
+const fallbackStyle: StyleSpecification = {
+	version: 8,
+	name: 'offline-fallback',
+	sources: {},
+	layers: [
+		{
+			id: 'background',
+			type: 'background',
+			paint: { 'background-color': '#d0d0ce' },
+		},
+	],
+	glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+};
+
 /**
- * The map window: MapLibre GL with OpenFreeMap vector tiles, clustered
- * photo markers, a highlight for the current photo (with soft auto-pan),
+ * The map window: MapLibre GL with OpenFreeMap vector tiles (label
+ * language applied live), clustered photo markers, optional thumbnail
+ * markers, a highlight for the current photo with soft auto-pan,
  * fit-to-photos, and an in-map preview popup in map-only layout mode.
  */
 export function MapView()
@@ -27,11 +48,18 @@ export function MapView()
 	let container: HTMLDivElement | undefined;
 	let map: MapLibreMap | undefined;
 	let popup: Popup | undefined;
+	let baseStyle: MapStyleLike | null = null;
+	let appliedLabelMode = settingsState.labelLanguageMode;
 	const [ mapReady, setMapReady ] = createSignal( false );
 	const [ offline, setOffline ] = createSignal( false );
+	/** Bumped on every style (re)load; effects re-push sources then. */
+	const [ styleGeneration, setStyleGeneration ] = createSignal( 0 );
 
 	const locatedItems = createMemo( () =>
 		filteredItems().filter( ( item ) => item.location !== undefined ) );
+
+	const locatedItemsById = createMemo( () =>
+		new Map( locatedItems().map( ( item ) => [ item.id, item ] ) ) );
 
 	function handleItemClick( itemId: string, coordinates: [ number, number ] ): void
 	{
@@ -44,6 +72,24 @@ export function MapView()
 	}
 
 	const markers = createPhotoMarkersController( { onItemClick: handleItemClick } );
+	const thumbnailMarkers = createThumbnailMarkersController( { onItemClick: handleItemClick } );
+
+	function refreshThumbnailMarkers(): void
+	{
+		if ( map === undefined || !mapReady() )
+		{
+			return;
+		}
+
+		if ( settingsState.markerThumbnails )
+		{
+			thumbnailMarkers.refresh( map, locatedItemsById() );
+		}
+		else
+		{
+			thumbnailMarkers.clear();
+		}
+	}
 
 	function openPhotoPopup( itemId: string, coordinates: [ number, number ] ): void
 	{
@@ -88,34 +134,73 @@ export function MapView()
 
 	onMount( () =>
 	{
-		if ( !container )
-		{
-			return;
-		}
+		let disposed = false;
 
-		map = new maplibregl.Map( {
-			container,
-			style: MAP_STYLE_URL,
-			center: [ 12, 30 ],
-			zoom: 1.4,
-		} );
-		map.addControl( new maplibregl.NavigationControl( { visualizePitch: false } ), 'top-right' );
-		map.addControl( new maplibregl.ScaleControl( {} ), 'bottom-left' );
-
-		map.on( 'load', () =>
+		void ( async () =>
 		{
-			if ( map )
+			let initialStyle: StyleSpecification;
+
+			try
 			{
-				markers.attach( map );
+				const response = await fetch( MAP_STYLE_URL );
+
+				if ( !response.ok )
+				{
+					throw new Error( `Style request failed: ${response.status}` );
+				}
+
+				baseStyle = await response.json() as MapStyleLike;
+				appliedLabelMode = settingsState.labelLanguageMode;
+				initialStyle = applyLabelLanguage(
+					baseStyle,
+					appliedLabelMode,
+				) as unknown as StyleSpecification;
 			}
-			setMapReady( true );
-		} );
-		map.on( 'error', () => setOffline( true ) );
-		map.on( 'idle', () => setOffline( false ) );
+			catch
+			{
+				initialStyle = fallbackStyle;
+				setOffline( true );
+			}
+
+			if ( disposed || !container )
+			{
+				return;
+			}
+
+			map = new maplibregl.Map( {
+				container,
+				style: initialStyle,
+				center: [ 12, 30 ],
+				zoom: 1.4,
+			} );
+			map.addControl( new maplibregl.NavigationControl( { visualizePitch: false } ), 'top-right' );
+			map.addControl( new maplibregl.ScaleControl( {} ), 'bottom-left' );
+
+			// 'style.load' also fires after every setStyle (label language
+			// switch): custom sources and layers must be re-added then.
+			map.on( 'style.load', () =>
+			{
+				if ( map )
+				{
+					markers.attach( map );
+				}
+				setMapReady( true );
+				setStyleGeneration( ( generation ) => generation + 1 );
+			} );
+			map.on( 'error', () => setOffline( true ) );
+			map.on( 'idle', () =>
+			{
+				setOffline( false );
+				refreshThumbnailMarkers();
+			} );
+			map.on( 'moveend', refreshThumbnailMarkers );
+		} )();
 
 		onCleanup( () =>
 		{
+			disposed = true;
 			popup?.remove();
+			thumbnailMarkers.clear();
 			if ( map )
 			{
 				markers.detach( map );
@@ -124,10 +209,25 @@ export function MapView()
 		} );
 	} );
 
+	// Label language switches live by swapping the transformed style.
+	createEffect( () =>
+	{
+		const mode = settingsState.labelLanguageMode;
+
+		if ( !mapReady() || map === undefined || baseStyle === null || mode === appliedLabelMode )
+		{
+			return;
+		}
+
+		appliedLabelMode = mode;
+		map.setStyle( applyLabelLanguage( baseStyle, mode ) as unknown as StyleSpecification );
+	} );
+
 	// Marker data follows the filtered items (debounced: filter changes
 	// can rebuild the list rapidly while paging through days).
 	createEffect( () =>
 	{
+		styleGeneration();
 		const collection = buildPhotoFeatures( locatedItems() );
 
 		if ( !mapReady() )
@@ -141,15 +241,25 @@ export function MapView()
 			{
 				markers.setData( map, collection );
 			}
+			refreshThumbnailMarkers();
 		}, MARKER_DATA_DEBOUNCE_MS );
 
 		onCleanup( () => clearTimeout( timer ) );
+	} );
+
+	// Thumbnail markers react to their setting immediately.
+	createEffect( () =>
+	{
+		settingsState.markerThumbnails;
+		styleGeneration();
+		refreshThumbnailMarkers();
 	} );
 
 	// The current photo gets a distinct highlight marker; the map pans
 	// to it softly when it is outside the current viewport.
 	createEffect( () =>
 	{
+		styleGeneration();
 		if ( !mapReady() || map === undefined )
 		{
 			return;

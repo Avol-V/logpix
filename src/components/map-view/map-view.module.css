@@ -73,3 +73,16 @@
 {
 	top: var(--space-s);
 }
+
+.thumbnailMarker
+{
+	width: 44px;
+	height: 44px;
+	border: 2px solid #ffffff;
+	border-radius: var(--radius-m);
+	background-color: var(--color-surface-raised);
+	background-size: cover;
+	background-position: center;
+	box-shadow: 0 1px 4px var(--color-shadow);
+	cursor: pointer;
+}

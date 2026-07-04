@@ -1,0 +1,147 @@
+.backdrop
+{
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--color-shadow);
+}
+
+.dialog
+{
+	width: min(560px, calc(100vw - 2 * var(--space-xl)));
+	max-height: calc(100vh - 2 * var(--space-xl));
+	overflow-y: auto;
+	padding: var(--space-l);
+	border-radius: var(--radius-l);
+	background-color: var(--color-surface);
+	box-shadow: 0 8px 32px var(--color-shadow);
+}
+
+.header
+{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: var(--space-m);
+}
+
+.title
+{
+	margin: 0;
+	font-size: var(--font-size-title);
+}
+
+.closeButton
+{
+	border: none;
+	background: none;
+	cursor: pointer;
+	color: var(--color-text-muted);
+	font-size: var(--font-size-large);
+	padding: var(--space-xs);
+}
+
+.closeButton:hover
+{
+	color: var(--color-text);
+}
+
+.section
+{
+	margin-bottom: var(--space-l);
+	padding-top: var(--space-s);
+	border-top: 1px solid var(--color-border);
+}
+
+.sectionTitle
+{
+	margin: 0 0 var(--space-s);
+	font-size: var(--font-size-normal);
+	color: var(--color-text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.row
+{
+	display: flex;
+	align-items: center;
+	gap: var(--space-s);
+	padding: var(--space-xs) 0;
+}
+
+.select
+{
+	margin-left: auto;
+	padding: var(--space-xs);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-s);
+	background-color: var(--color-surface);
+	color: inherit;
+	font: inherit;
+}
+
+.cacheInfo
+{
+	margin-top: var(--space-s);
+	padding: var(--space-s);
+	border-radius: var(--radius-m);
+	background-color: var(--color-background);
+	font-size: var(--font-size-small);
+}
+
+.cacheLabel
+{
+	color: var(--color-text-muted);
+	white-space: nowrap;
+}
+
+.smallButton
+{
+	padding: 2px var(--space-s);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-s);
+	background-color: var(--color-surface);
+	cursor: pointer;
+	font-size: var(--font-size-small);
+}
+
+.smallButton:hover:not(:disabled)
+{
+	background-color: var(--color-surface-raised);
+}
+
+.smallButton:disabled
+{
+	opacity: 0.5;
+	cursor: default;
+}
+
+.rootList
+{
+	margin: var(--space-s) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rootRow
+{
+	display: flex;
+	align-items: center;
+	gap: var(--space-s);
+	padding: 2px 0;
+}
+
+.rootPath
+{
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	direction: rtl;
+	text-align: left;
+}

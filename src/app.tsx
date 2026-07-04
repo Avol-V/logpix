@@ -3,6 +3,12 @@ import { MapView } from './components/map-view/map-view.tsx';
 import { PhotoGrid } from './components/photo-grid/photo-grid.tsx';
 import { PhotoViewer } from './components/photo-viewer/photo-viewer.tsx';
 import { ScanErrorsNotice } from './components/scan-errors-notice/scan-errors-notice.tsx';
+import {
+	SettingsDialog,
+	closeSettingsDialog,
+	isSettingsDialogOpen,
+	openSettingsDialog,
+} from './components/settings-dialog/settings-dialog.tsx';
 import { SplitLayout } from './components/split-layout/split-layout.tsx';
 import { StatusBar } from './components/status-bar/status-bar.tsx';
 import { Toolbar } from './components/toolbar/toolbar.tsx';
@@ -10,6 +16,7 @@ import { filteredItems } from './stores/filter.ts';
 import { layoutState, setLayoutMode, setSplitRatio, viewerMode } from './stores/layout.ts';
 import { currentItemId, selectItem } from './stores/selection.ts';
 import { initLibrary, openDirectory } from './stores/library.ts';
+import { initSettings, settingsLoaded } from './stores/settings.ts';
 import { isEditableTarget } from './utils/is-editable-target.ts';
 import styles from './app.module.css';
 
@@ -22,7 +29,11 @@ export function App()
 {
 	onMount( () =>
 	{
-		void initLibrary();
+		void ( async () =>
+		{
+			await initSettings();
+			await initLibrary();
+		} )();
 
 		const handleKeyDown = ( event: KeyboardEvent ): void =>
 		{
@@ -30,6 +41,25 @@ export function App()
 			{
 				event.preventDefault();
 				void openDirectory();
+
+				return;
+			}
+
+			if ( ( event.metaKey || event.ctrlKey ) && event.key === ',' )
+			{
+				event.preventDefault();
+				openSettingsDialog();
+
+				return;
+			}
+
+			if ( isSettingsDialogOpen() )
+			{
+				if ( event.key === 'Escape' )
+				{
+					event.preventDefault();
+					closeSettingsDialog();
+				}
 
 				return;
 			}
@@ -73,24 +103,27 @@ export function App()
 
 	return (
 		<div class={styles.app}>
-			<Toolbar />
-			<ScanErrorsNotice />
-			<main class={styles.main}>
-				<SplitLayout
-					mode={layoutState.layoutMode}
-					orientation={layoutState.splitOrientation}
-					order={layoutState.paneOrder}
-					ratio={layoutState.splitRatio}
-					onRatioChange={setSplitRatio}
-					photoPane={
-						<Show when={viewerMode() === 'single'} fallback={<PhotoGrid />}>
-							<PhotoViewer />
-						</Show>
-					}
-					mapPane={<MapView />}
-				/>
-			</main>
-			<StatusBar />
+			<Show when={settingsLoaded()}>
+				<Toolbar />
+				<ScanErrorsNotice />
+				<main class={styles.main}>
+					<SplitLayout
+						mode={layoutState.layoutMode}
+						orientation={layoutState.splitOrientation}
+						order={layoutState.paneOrder}
+						ratio={layoutState.splitRatio}
+						onRatioChange={setSplitRatio}
+						photoPane={
+							<Show when={viewerMode() === 'single'} fallback={<PhotoGrid />}>
+								<PhotoViewer />
+							</Show>
+						}
+						mapPane={<MapView />}
+					/>
+				</main>
+				<StatusBar />
+				<SettingsDialog />
+			</Show>
 		</div>
 	);
 }

@@ -1,4 +1,6 @@
 import { getThumbnail } from '../../ipc/get-thumbnail.ts';
+import { libraryState } from '../../stores/library.ts';
+import { settingsState } from '../../stores/settings.ts';
 
 const MAX_CACHED_URLS = 4000;
 const MAX_CONCURRENT_REQUESTS = 6;
@@ -68,7 +70,10 @@ function pumpQueue(): void
 		}
 
 		activeRequests += 1;
-		getThumbnail( request.path, request.size )
+		getThumbnail( request.path, request.size, {
+			root: libraryState.rootPath,
+			useDiskCache: settingsState.thumbnailCacheEnabled,
+		} )
 			.then( ( url ) =>
 			{
 				rememberUrl( request.key, url );

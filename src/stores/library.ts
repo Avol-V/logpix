@@ -5,9 +5,7 @@ import { scanDirectory } from '../ipc/scan-directory.ts';
 import { subscribeToScanEvents } from '../ipc/subscribe-to-scan-events.ts';
 import type { MediaItem } from '../types/media-item.ts';
 import type { ScanDoneEvent, ScanError, ScanItemsEvent, ScanProgressEvent } from '../types/scan.ts';
-
-const MAX_RECENT_DIRECTORIES = 10;
-const RECENT_DIRECTORIES_STORAGE_KEY = 'logpix.recentDirectories';
+import { rememberRecentDirectory, settingsState } from './settings.ts';
 
 type ScanStatus = 'idle' | 'scanning' | 'done';
 
@@ -20,7 +18,6 @@ type LibraryState = {
 	processed: number,
 	errors: ScanError[],
 	errorsDismissed: boolean,
-	recentDirectories: string[],
 };
 
 type ScanEvent =
@@ -37,7 +34,6 @@ const [ libraryState, setLibraryState ] = createStore<LibraryState>( {
 	processed: 0,
 	errors: [],
 	errorsDismissed: false,
-	recentDirectories: loadRecentDirectories(),
 } );
 
 /** Reactive library state: opened root, discovered items, scan progress. */
@@ -138,7 +134,7 @@ async function startScan( path: string ): Promise<void>
 
 	try
 	{
-		const scanId = await scanDirectory( path );
+		const scanId = await scanDirectory( path, settingsState.metadataCacheEnabled );
 
 		setLibraryState( 'activeScanId', scanId );
 		awaitingScanId = false;
@@ -213,44 +209,3 @@ function dispatchScanEvent( event: ScanEvent ): void
 	}
 }
 
-function rememberRecentDirectory( path: string ): void
-{
-	const others = libraryState.recentDirectories.filter( ( entry ) => entry !== path );
-	const updated = [ path, ...others ].slice( 0, MAX_RECENT_DIRECTORIES );
-
-	setLibraryState( 'recentDirectories', updated );
-	try
-	{
-		localStorage.setItem( RECENT_DIRECTORIES_STORAGE_KEY, JSON.stringify( updated ) );
-	}
-	catch
-	{
-		// Storage may be unavailable; recents are then session-only.
-	}
-}
-
-function loadRecentDirectories(): string[]
-{
-	try
-	{
-		const raw = localStorage.getItem( RECENT_DIRECTORIES_STORAGE_KEY );
-
-		if ( raw === null )
-		{
-			return [];
-		}
-
-		const parsed: unknown = JSON.parse( raw );
-
-		if ( Array.isArray( parsed ) )
-		{
-			return parsed.filter( ( entry ): entry is string => ( typeof entry === 'string' ) );
-		}
-	}
-	catch
-	{
-		// Corrupt storage is ignored.
-	}
-
-	return [];
-}

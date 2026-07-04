@@ -16,6 +16,8 @@ import {
 } from '../../stores/layout.ts';
 import type { LayoutMode } from '../../stores/layout.ts';
 import { currentItemId } from '../../stores/selection.ts';
+import { settingsState } from '../../stores/settings.ts';
+import { openSettingsDialog } from '../settings-dialog/settings-dialog.tsx';
 import styles from './toolbar.module.css';
 
 const layoutModes: Array<{ mode: LayoutMode, label: string, hint: string }> = [
@@ -79,11 +81,11 @@ export function Toolbar()
 				Open Directory…
 			</button>
 
-			<Show when={libraryState.recentDirectories.length > 0}>
+			<Show when={settingsState.recentDirectories.length > 0}>
 				<details class={styles.dropdown} ref={recentDropdown}>
 					<summary class={styles.button}>Recent ▾</summary>
 					<ul class={styles.dropdownList}>
-						<For each={libraryState.recentDirectories}>
+						<For each={settingsState.recentDirectories}>
 							{( path ) => (
 								<li>
 									<button
@@ -180,6 +182,15 @@ export function Toolbar()
 					Photo
 				</button>
 			</div>
+
+			<button
+				type="button"
+				class={styles.button}
+				title="Settings (Ctrl/Cmd+,)"
+				onClick={openSettingsDialog}
+			>
+				⚙
+			</button>
 		</header>
 	);
 }

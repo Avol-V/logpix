@@ -5,22 +5,110 @@
 //! photo's absolute path, size and mtime, so a changed file automatically
 //! produces a new key — no explicit invalidation is needed.
 //!
-//! Phase 1 keeps thumbnails in a per-user temp directory; the persistent
-//! app-data cache with settings arrives in Phase 3.
+//! Layout: `<base>/<sha256-of-root-path>/<size>/<key>.jpg`, plus a
+//! `root.json` marker recording the root path, which makes per-directory
+//! clearing and cache-usage reporting possible. With the thumbnail cache
+//! disabled, `<base>` is a temp directory wiped at app startup instead of
+//! the persistent app-data directory.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use image::DynamicImage;
-use sha2::{Digest, Sha256};
+use serde::{Deserialize, Serialize};
 
 use crate::exif::read_photo_metadata;
+use crate::hash::sha256_hex;
 
 const JPEG_QUALITY: u8 = 80;
 
-/// Directory where generated thumbnails are stored.
-pub fn thumbnails_cache_dir() -> PathBuf {
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RootMarker {
+	root_path: String,
+}
+
+/// Base directory of the persistent thumbnail cache.
+pub fn persistent_thumbnails_dir(app_data_dir: &Path) -> PathBuf {
+	app_data_dir.join("thumbnails")
+}
+
+/// Base directory used when the thumbnail cache is disabled;
+/// wiped at every app startup.
+pub fn session_thumbnails_dir() -> PathBuf {
 	std::env::temp_dir().join("logpix-thumbnails")
+}
+
+/// Per-root thumbnail directory under `base`, creating the `root.json`
+/// marker on first use.
+pub fn root_thumbnails_dir(base: &Path, root_path: &str) -> Result<PathBuf, String> {
+	let directory = base.join(sha256_hex(root_path));
+	fs::create_dir_all(&directory)
+		.map_err(|error| format!("Cannot create thumbnail directory: {error}"))?;
+	let marker_path = directory.join("root.json");
+	if !marker_path.is_file() {
+		let marker = RootMarker {
+			root_path: root_path.to_string(),
+		};
+		let json = serde_json::to_string(&marker)
+			.map_err(|error| format!("Cannot serialize root marker: {error}"))?;
+		fs::write(&marker_path, json)
+			.map_err(|error| format!("Cannot write root marker: {error}"))?;
+	}
+	Ok(directory)
+}
+
+/// Lists `(rootPath, bytes)` for every root present under `base`.
+pub fn thumbnail_roots_info(base: &Path) -> Vec<(String, u64)> {
+	let mut roots = Vec::new();
+	let Ok(entries) = fs::read_dir(base) else {
+		return roots;
+	};
+	for entry in entries.flatten() {
+		let directory = entry.path();
+		if !directory.is_dir() {
+			continue;
+		}
+		let Ok(raw) = fs::read_to_string(directory.join("root.json")) else {
+			continue;
+		};
+		let Ok(marker) = serde_json::from_str::<RootMarker>(&raw) else {
+			continue;
+		};
+		roots.push((marker.root_path, dir_size(&directory)));
+	}
+	roots
+}
+
+/// Removes thumbnails under `base`: everything, or one root's subtree.
+pub fn clear_thumbnails(base: &Path, root_path: Option<&str>) -> Result<(), String> {
+	let target = match root_path {
+		Some(root) => base.join(sha256_hex(root)),
+		None => base.to_path_buf(),
+	};
+	if target.exists() {
+		fs::remove_dir_all(&target).map_err(|error| format!("Cannot clear thumbnails: {error}"))?;
+	}
+	Ok(())
+}
+
+/// Total size in bytes of all files under `path`, recursively.
+pub fn dir_size(path: &Path) -> u64 {
+	let Ok(entries) = fs::read_dir(path) else {
+		return 0;
+	};
+	let mut total = 0;
+	for entry in entries.flatten() {
+		let Ok(file_type) = entry.file_type() else {
+			continue;
+		};
+		if file_type.is_dir() {
+			total += dir_size(&entry.path());
+		} else if let Ok(metadata) = entry.metadata() {
+			total += metadata.len();
+		}
+	}
+	total
 }
 
 /// Derives the cache file name (without extension) for a photo.
@@ -30,14 +118,9 @@ pub fn thumbnail_cache_key(
 	file_size_bytes: u64,
 	file_modified_ms: i64,
 ) -> String {
-	let mut hasher = Sha256::new();
-	hasher.update(absolute_path.as_bytes());
-	hasher.update(b"|");
-	hasher.update(file_size_bytes.to_le_bytes());
-	hasher.update(b"|");
-	hasher.update(file_modified_ms.to_le_bytes());
-	let digest = hasher.finalize();
-	digest.iter().map(|byte| format!("{byte:02x}")).collect()
+	sha256_hex(&format!(
+		"{absolute_path}|{file_size_bytes}|{file_modified_ms}"
+	))
 }
 
 /// Returns the path of the cached thumbnail for `photo_path` at `size`,
@@ -172,5 +255,27 @@ mod tests {
 		fs::write(&photo_path, b"not a jpeg").expect("write");
 		let result = get_or_create_thumbnail(&temp.path().join("cache"), &photo_path, 16);
 		assert!(result.is_err());
+	}
+
+	#[test]
+	fn tracks_roots_and_clears_them_individually() {
+		let temp = tempfile::tempdir().expect("tempdir");
+		let base = temp.path();
+
+		let trip_dir = root_thumbnails_dir(base, "/photos/trip").expect("root dir");
+		fs::write(trip_dir.join("x.jpg"), vec![0u8; 100]).expect("write");
+		root_thumbnails_dir(base, "/photos/other").expect("root dir");
+
+		let mut roots = thumbnail_roots_info(base);
+		roots.sort();
+		assert_eq!(roots.len(), 2);
+		assert_eq!(roots[1].0, "/photos/trip");
+		assert!(roots[1].1 >= 100);
+
+		clear_thumbnails(base, Some("/photos/trip")).expect("clear one");
+		assert_eq!(thumbnail_roots_info(base).len(), 1);
+
+		clear_thumbnails(base, None).expect("clear all");
+		assert!(thumbnail_roots_info(base).is_empty());
 	}
 }
