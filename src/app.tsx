@@ -1,4 +1,5 @@
 import { Show, createEffect, onCleanup, onMount } from 'solid-js';
+import { FilterBar } from './components/filter-bar/filter-bar.tsx';
 import { MapView } from './components/map-view/map-view.tsx';
 import { PhotoGrid } from './components/photo-grid/photo-grid.tsx';
 import { PhotoViewer } from './components/photo-viewer/photo-viewer.tsx';
@@ -105,6 +106,7 @@ export function App()
 		<div class={styles.app}>
 			<Show when={settingsLoaded()}>
 				<Toolbar />
+				<FilterBar />
 				<ScanErrorsNotice />
 				<main class={styles.main}>
 					<SplitLayout

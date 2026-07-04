@@ -47,6 +47,18 @@
 	cursor: default;
 }
 
+.overlayButtonActive
+{
+	background-color: var(--color-accent);
+	border-color: var(--color-accent);
+	color: var(--color-accent-contrast);
+}
+
+.overlayButtonActive:hover:not(:disabled)
+{
+	background-color: var(--color-accent);
+}
+
 .offlineNotice,
 .emptyHint
 {

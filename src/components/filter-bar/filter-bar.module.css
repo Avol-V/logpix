@@ -1,0 +1,81 @@
+.filterBar
+{
+	display: flex;
+	align-items: center;
+	gap: var(--space-m);
+	padding: var(--space-xs) var(--space-m);
+	border-bottom: 1px solid var(--color-border);
+	background-color: var(--color-surface);
+	font-size: var(--font-size-small);
+}
+
+.dayControls
+{
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.button
+{
+	padding: var(--space-xs) var(--space-s);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-s);
+	background-color: var(--color-surface);
+	cursor: pointer;
+	font-size: var(--font-size-small);
+}
+
+.button:hover:not(:disabled)
+{
+	background-color: var(--color-surface-raised);
+}
+
+.button:disabled
+{
+	opacity: 0.5;
+	cursor: default;
+}
+
+.daySelect
+{
+	padding: var(--space-xs);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-s);
+	background-color: var(--color-surface);
+	color: inherit;
+	font: inherit;
+	font-size: var(--font-size-small);
+	font-variant-numeric: tabular-nums;
+}
+
+.rangePanel
+{
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.rangeInput
+{
+	padding: var(--space-xs);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-s);
+	background-color: var(--color-surface);
+	color: inherit;
+	font: inherit;
+	font-size: var(--font-size-small);
+}
+
+.rangeSeparator
+{
+	color: var(--color-text-muted);
+}
+
+.counts
+{
+	margin-left: auto;
+	color: var(--color-text-muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}

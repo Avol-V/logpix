@@ -6,15 +6,17 @@ import { filteredItems, itemIndexById } from '../../stores/filter.ts';
 import { layoutState, setLayoutMode, setViewerMode } from '../../stores/layout.ts';
 import { libraryState } from '../../stores/library.ts';
 import { currentItem, selectItem } from '../../stores/selection.ts';
-import { settingsState } from '../../stores/settings.ts';
+import { settingsState, updateSettings } from '../../stores/settings.ts';
 import type { MediaItem } from '../../types/media-item.ts';
 import { applyLabelLanguage } from '../../utils/apply-label-language.ts';
 import type { MapStyleLike } from '../../utils/apply-label-language.ts';
 import { buildPhotoFeatures } from '../../utils/build-photo-features.ts';
 import type { PhotoFeature } from '../../utils/build-photo-features.ts';
+import { buildRouteLine } from '../../utils/build-route-line.ts';
 import { computeGeoBounds } from '../../utils/compute-geo-bounds.ts';
 import { renderMapPopupContent } from '../map-popup/map-popup.ts';
 import { createPhotoMarkersController } from './photo-markers-controller.ts';
+import { createPhotoRouteController } from './photo-route-controller.ts';
 import { createThumbnailMarkersController } from './thumbnail-markers-controller.ts';
 import styles from './map-view.module.css';
 
@@ -73,6 +75,7 @@ export function MapView()
 
 	const markers = createPhotoMarkersController( { onItemClick: handleItemClick } );
 	const thumbnailMarkers = createThumbnailMarkersController( { onItemClick: handleItemClick } );
+	const route = createPhotoRouteController();
 
 	function refreshThumbnailMarkers(): void
 	{
@@ -183,6 +186,8 @@ export function MapView()
 				if ( map )
 				{
 					markers.attach( map );
+					// The connecting line renders below the markers.
+					route.attach( map, 'photo-clusters' );
 				}
 				setMapReady( true );
 				setStyleGeneration( ( generation ) => generation + 1 );
@@ -255,6 +260,20 @@ export function MapView()
 		refreshThumbnailMarkers();
 	} );
 
+	// The connecting line follows the filtered items in capture order.
+	createEffect( () =>
+	{
+		styleGeneration();
+		const feature = settingsState.connectingLine
+			? buildRouteLine( filteredItems() )
+			: null;
+
+		if ( mapReady() && map )
+		{
+			route.setData( map, feature );
+		}
+	} );
+
 	// The current photo gets a distinct highlight marker; the map pans
 	// to it softly when it is outside the current viewport.
 	createEffect( () =>
@@ -310,6 +329,14 @@ export function MapView()
 					disabled={locatedItems().length === 0}
 				>
 					Fit to photos
+				</button>
+				<button
+					type="button"
+					class={`${styles.overlayButton} ${settingsState.connectingLine ? styles.overlayButtonActive : ''}`}
+					title="Connect photos with a line in shooting order"
+					onClick={() => updateSettings( { connectingLine: !settingsState.connectingLine } )}
+				>
+					Route line
 				</button>
 			</div>
 			<Show when={offline()}>
