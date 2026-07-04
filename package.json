@@ -1,0 +1,31 @@
+{
+  "name": "logpix",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-platform desktop app for viewing photos tied to their locations on a map",
+  "license": "MIT",
+  "author": "Andrey Volynkin",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test 'src/**/*.test.ts'",
+    "typecheck": "npx -p @typescript/native-preview tsgo -p ./tsconfig.json --noEmit",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/plugin-dialog": "^2.4.0",
+    "maplibre-gl": "^5.24.0",
+    "solid-js": "^1.9.14"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.4",
+    "@types/node": "^25.5.0",
+    "vite": "^8.1.3",
+    "vite-plugin-solid": "^2.11.12"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
