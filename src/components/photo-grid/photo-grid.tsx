@@ -1,8 +1,9 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { filteredItems, itemIndexById } from '../../stores/filter.ts';
-import { setViewerMode } from '../../stores/layout.ts';
+import { layoutState, setViewerMode } from '../../stores/layout.ts';
 import { currentIndex, currentItemId, selectByOffset, selectEdge, selectItem } from '../../stores/selection.ts';
 import type { MediaItem } from '../../types/media-item.ts';
+import { isEditableTarget } from '../../utils/is-editable-target.ts';
 import { thumbnailLoader } from './thumbnail-loader.ts';
 import styles from './photo-grid.module.css';
 
@@ -100,7 +101,8 @@ export function PhotoGrid()
 
 	const handleKeyDown = ( event: KeyboardEvent ): void =>
 	{
-		if ( isEditableTarget( event.target ) )
+		// The photo pane is hidden in map-only layout mode.
+		if ( layoutState.layoutMode === 'map' || isEditableTarget( event.target ) )
 		{
 			return;
 		}
@@ -205,13 +207,6 @@ function captionTime( item: MediaItem ): string
 	// 'YYYY-MM-DDTHH:mm:ss' → 'HH:mm:ss'; the active day is visible
 	// in the filter bar, so cells only need the time of day.
 	return item.capturedAt.wallClockIso.slice( 11, 19 );
-}
-
-function isEditableTarget( target: EventTarget | null ): boolean
-{
-	return ( target instanceof HTMLInputElement )
-		|| ( target instanceof HTMLTextAreaElement )
-		|| ( target instanceof HTMLSelectElement );
 }
 
 function CellThumbnail( props: { item: MediaItem } )

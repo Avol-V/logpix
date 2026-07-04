@@ -1,8 +1,9 @@
 import { Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { getPhotoUrl } from '../../ipc/get-photo-url.ts';
 import { filteredItems } from '../../stores/filter.ts';
-import { setViewerMode } from '../../stores/layout.ts';
+import { layoutState, setViewerMode } from '../../stores/layout.ts';
 import { currentIndex, currentItem, selectByOffset } from '../../stores/selection.ts';
+import { isEditableTarget } from '../../utils/is-editable-target.ts';
 import styles from './photo-viewer.module.css';
 
 const MAX_SCALE = 8;
@@ -178,6 +179,12 @@ export function PhotoViewer()
 
 	const handleKeyDown = ( event: KeyboardEvent ): void =>
 	{
+		// The photo pane is hidden in map-only layout mode.
+		if ( layoutState.layoutMode === 'map' || isEditableTarget( event.target ) )
+		{
+			return;
+		}
+
 		switch ( event.key )
 		{
 			case 'ArrowLeft':

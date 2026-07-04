@@ -20,5 +20,8 @@ export default defineConfig( {
 		target: [ 'es2022', 'chrome105', 'safari15' ],
 		outDir: '../dist',
 		emptyOutDir: true,
+		// Everything ships inside the app bundle; code-splitting brings
+		// nothing, and maplibre-gl alone exceeds the default limit.
+		chunkSizeWarningLimit: 1500,
 	},
 } );

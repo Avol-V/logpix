@@ -1,20 +1,22 @@
 import { Show, createEffect, onCleanup, onMount } from 'solid-js';
+import { MapView } from './components/map-view/map-view.tsx';
 import { PhotoGrid } from './components/photo-grid/photo-grid.tsx';
 import { PhotoViewer } from './components/photo-viewer/photo-viewer.tsx';
 import { ScanErrorsNotice } from './components/scan-errors-notice/scan-errors-notice.tsx';
+import { SplitLayout } from './components/split-layout/split-layout.tsx';
 import { StatusBar } from './components/status-bar/status-bar.tsx';
 import { Toolbar } from './components/toolbar/toolbar.tsx';
 import { filteredItems } from './stores/filter.ts';
-import { viewerMode } from './stores/layout.ts';
+import { layoutState, setLayoutMode, setSplitRatio, viewerMode } from './stores/layout.ts';
 import { currentItemId, selectItem } from './stores/selection.ts';
 import { initLibrary, openDirectory } from './stores/library.ts';
+import { isEditableTarget } from './utils/is-editable-target.ts';
 import styles from './app.module.css';
 
 /**
- * Root application component: toolbar on top, the photo window in the
- * middle (grid or single view), status bar at the bottom.
- *
- * Phase 2 adds the map pane and the split layout here.
+ * Root application component: toolbar on top, the photo and map panes
+ * in the middle (split or single-window layout), status bar at the
+ * bottom.
  */
 export function App()
 {
@@ -28,6 +30,17 @@ export function App()
 			{
 				event.preventDefault();
 				void openDirectory();
+
+				return;
+			}
+
+			// In single-window mode Tab flips between Photos and Map.
+			if ( event.key === 'Tab'
+				&& layoutState.layoutMode !== 'split'
+				&& !isEditableTarget( event.target ) )
+			{
+				event.preventDefault();
+				setLayoutMode( ( layoutState.layoutMode === 'map' ) ? 'photos' : 'map' );
 			}
 		};
 
@@ -63,9 +76,19 @@ export function App()
 			<Toolbar />
 			<ScanErrorsNotice />
 			<main class={styles.main}>
-				<Show when={viewerMode() === 'single'} fallback={<PhotoGrid />}>
-					<PhotoViewer />
-				</Show>
+				<SplitLayout
+					mode={layoutState.layoutMode}
+					orientation={layoutState.splitOrientation}
+					order={layoutState.paneOrder}
+					ratio={layoutState.splitRatio}
+					onRatioChange={setSplitRatio}
+					photoPane={
+						<Show when={viewerMode() === 'single'} fallback={<PhotoGrid />}>
+							<PhotoViewer />
+						</Show>
+					}
+					mapPane={<MapView />}
+				/>
 			</main>
 			<StatusBar />
 		</div>

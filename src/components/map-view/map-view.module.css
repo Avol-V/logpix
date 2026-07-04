@@ -1,0 +1,75 @@
+.mapView
+{
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+}
+
+.mapContainer
+{
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+}
+
+.overlayControls
+{
+	position: absolute;
+	z-index: 5;
+	top: var(--space-s);
+	left: var(--space-s);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.overlayButton
+{
+	padding: var(--space-xs) var(--space-s);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-s);
+	background-color: var(--color-surface);
+	box-shadow: 0 1px 4px var(--color-shadow);
+	font-size: var(--font-size-small);
+	cursor: pointer;
+}
+
+.overlayButton:hover:not(:disabled)
+{
+	background-color: var(--color-surface-raised);
+}
+
+.overlayButton:disabled
+{
+	opacity: 0.5;
+	cursor: default;
+}
+
+.offlineNotice,
+.emptyHint
+{
+	position: absolute;
+	z-index: 5;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: var(--space-xs) var(--space-m);
+	border-radius: var(--radius-m);
+	background-color: var(--color-surface-raised);
+	box-shadow: 0 1px 4px var(--color-shadow);
+	font-size: var(--font-size-small);
+	color: var(--color-text-muted);
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+.offlineNotice
+{
+	bottom: var(--space-l);
+}
+
+.emptyHint
+{
+	top: var(--space-s);
+}

@@ -6,9 +6,35 @@ import {
 	openDirectoryPath,
 	rescan,
 } from '../../stores/library.ts';
-import { setViewerMode, viewerMode } from '../../stores/layout.ts';
+import {
+	layoutState,
+	setLayoutMode,
+	setViewerMode,
+	togglePaneOrder,
+	toggleSplitOrientation,
+	viewerMode,
+} from '../../stores/layout.ts';
+import type { LayoutMode } from '../../stores/layout.ts';
 import { currentItemId } from '../../stores/selection.ts';
 import styles from './toolbar.module.css';
+
+const layoutModes: Array<{ mode: LayoutMode, label: string, hint: string }> = [
+	{
+		mode: 'split',
+		label: 'Split',
+		hint: 'Photos and map side by side',
+	},
+	{
+		mode: 'photos',
+		label: 'Photos',
+		hint: 'Photos only (Tab switches to the map)',
+	},
+	{
+		mode: 'map',
+		label: 'Map',
+		hint: 'Map only (Tab switches to the photos)',
+	},
+];
 
 /**
  * Application toolbar: directory actions, scan progress and the
@@ -100,6 +126,40 @@ export function Toolbar()
 			</span>
 
 			<span class={styles.progress}>{progressText()}</span>
+
+			<div class={styles.viewToggle}>
+				<For each={layoutModes}>
+					{( entry ) => (
+						<button
+							type="button"
+							class={`${styles.button} ${( layoutState.layoutMode === entry.mode ) ? styles.buttonActive : ''}`}
+							title={entry.hint}
+							onClick={() => setLayoutMode( entry.mode )}
+						>
+							{entry.label}
+						</button>
+					)}
+				</For>
+			</div>
+
+			<Show when={layoutState.layoutMode === 'split'}>
+				<button
+					type="button"
+					class={styles.button}
+					title={`Switch to a ${( layoutState.splitOrientation === 'horizontal' ) ? 'vertical' : 'horizontal'} split`}
+					onClick={toggleSplitOrientation}
+				>
+					{( layoutState.splitOrientation === 'horizontal' ) ? '◫' : '⊟'}
+				</button>
+				<button
+					type="button"
+					class={styles.button}
+					title="Swap the photo and map panes"
+					onClick={togglePaneOrder}
+				>
+					⇄
+				</button>
+			</Show>
 
 			<div class={styles.viewToggle}>
 				<button
