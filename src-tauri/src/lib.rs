@@ -3,6 +3,7 @@ mod exif;
 mod hash;
 mod metadata_cache;
 mod model;
+mod overlays;
 mod scanner;
 mod settings;
 mod thumbnails;
@@ -24,6 +25,7 @@ pub fn run() {
 			commands::cache::clear_thumbnail_cache,
 			commands::settings::load_settings,
 			commands::settings::save_settings,
+			commands::overlays::read_overlay_file,
 		])
 		.setup(|app| {
 			// Thumbnails are served through the asset protocol; allow both

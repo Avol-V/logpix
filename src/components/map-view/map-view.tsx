@@ -5,16 +5,27 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { filteredItems, itemIndexById } from '../../stores/filter.ts';
 import { layoutState, setLayoutMode, setViewerMode } from '../../stores/layout.ts';
 import { libraryState } from '../../stores/library.ts';
+import {
+	overlayPanelOpen,
+	overlayZoomRequest,
+	overlaysState,
+	toggleOverlayPanel,
+} from '../../stores/overlays.ts';
 import { currentItem, selectItem } from '../../stores/selection.ts';
 import { settingsState, updateSettings } from '../../stores/settings.ts';
 import type { MediaItem } from '../../types/media-item.ts';
 import { applyLabelLanguage } from '../../utils/apply-label-language.ts';
 import type { MapStyleLike } from '../../utils/apply-label-language.ts';
+import { buildOverlayFeatures } from '../../utils/build-overlay-features.ts';
 import { buildPhotoFeatures } from '../../utils/build-photo-features.ts';
 import type { PhotoFeature } from '../../utils/build-photo-features.ts';
 import { buildRouteLine } from '../../utils/build-route-line.ts';
 import { computeGeoBounds } from '../../utils/compute-geo-bounds.ts';
+import type { OverlayDocument } from '../../types/overlay.ts';
 import { renderMapPopupContent } from '../map-popup/map-popup.ts';
+import { OverlayPanel } from '../overlay-panel/overlay-panel.tsx';
+import { createOverlaysController } from './overlays-controller.ts';
+import type { OverlayWaypointClick } from './overlays-controller.ts';
 import { createPhotoMarkersController } from './photo-markers-controller.ts';
 import { createPhotoRouteController } from './photo-route-controller.ts';
 import { createThumbnailMarkersController } from './thumbnail-markers-controller.ts';
@@ -73,9 +84,41 @@ export function MapView()
 		}
 	}
 
+	function handleWaypointClick( click: OverlayWaypointClick ): void
+	{
+		if ( map === undefined )
+		{
+			return;
+		}
+
+		popup?.remove();
+		const content = document.createElement( 'div' );
+		const title = document.createElement( 'strong' );
+
+		title.textContent = click.name;
+		content.appendChild( title );
+		if ( click.description !== '' )
+		{
+			const description = document.createElement( 'p' );
+
+			description.textContent = click.description;
+			description.style.margin = '4px 0 0';
+			content.appendChild( description );
+		}
+
+		popup = new maplibregl.Popup( {
+			offset: 12,
+			maxWidth: '280px',
+		} )
+			.setLngLat( click.coordinates )
+			.setDOMContent( content )
+			.addTo( map );
+	}
+
 	const markers = createPhotoMarkersController( { onItemClick: handleItemClick } );
 	const thumbnailMarkers = createThumbnailMarkersController( { onItemClick: handleItemClick } );
 	const route = createPhotoRouteController();
+	const overlays = createOverlaysController( { onWaypointClick: handleWaypointClick } );
 
 	function refreshThumbnailMarkers(): void
 	{
@@ -185,6 +228,8 @@ export function MapView()
 			{
 				if ( map )
 				{
+					// Bottom to top: overlays, then photo layers.
+					overlays.attach( map );
 					markers.attach( map );
 					// The connecting line renders below the markers.
 					route.attach( map, 'photo-clusters' );
@@ -209,9 +254,40 @@ export function MapView()
 			if ( map )
 			{
 				markers.detach( map );
+				overlays.detach( map );
 				map.remove();
 			}
 		} );
+	} );
+
+	// Overlay sources follow the loaded documents and their visibility.
+	createEffect( () =>
+	{
+		styleGeneration();
+		const loadedRoots = overlaysState.documents.filter(
+			( entry ) => entry.root !== null,
+		) as OverlayDocument[];
+		const collections = buildOverlayFeatures( loadedRoots );
+
+		if ( mapReady() && map )
+		{
+			overlays.setData( map, collections );
+		}
+	} );
+
+	// Zoom-to requests from the overlay panel.
+	createEffect( () =>
+	{
+		const request = overlayZoomRequest();
+
+		if ( request !== null && map !== undefined )
+		{
+			map.fitBounds( request.bounds, {
+				padding: 64,
+				maxZoom: 15,
+				duration: 600,
+			} );
+		}
 	} );
 
 	// Label language switches live by swapping the transformed style.
@@ -338,7 +414,18 @@ export function MapView()
 				>
 					Route line
 				</button>
+				<button
+					type="button"
+					class={`${styles.overlayButton} ${overlayPanelOpen() ? styles.overlayButtonActive : ''}`}
+					title="GPX / KML / KMZ overlays"
+					onClick={toggleOverlayPanel}
+				>
+					Overlays
+				</button>
 			</div>
+			<Show when={overlayPanelOpen()}>
+				<OverlayPanel />
+			</Show>
 			<Show when={offline()}>
 				<div class={styles.offlineNotice}>
 					Map tiles are unavailable — check your connection. Photos still work.
