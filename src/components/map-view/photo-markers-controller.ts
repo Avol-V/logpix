@@ -21,6 +21,7 @@ const emptyCollection: PhotoFeatureCollection = {
  */
 export type PhotoMarkersCallbacks = {
 	onItemClick: ( itemId: string, coordinates: [ number, number ] ) => void,
+	onClusterSelect: ( itemIds: string[] ) => void,
 };
 
 /**
@@ -55,6 +56,7 @@ export function createPhotoMarkersController(
 		}
 
 		const clusterId = feature.properties?.['cluster_id'] as number | undefined;
+		const pointCount = feature.properties?.['point_count'] as number | undefined;
 		const source = map.getSource( markersSourceId ) as GeoJSONSource | undefined;
 
 		if ( clusterId === undefined || source === undefined )
@@ -64,8 +66,20 @@ export function createPhotoMarkersController(
 
 		const center = feature.geometry.coordinates as [ number, number ];
 
-		void source.getClusterExpansionZoom( clusterId ).then( ( zoom ) =>
+		void Promise.all( [
+			source.getClusterExpansionZoom( clusterId ),
+			source.getClusterLeaves( clusterId, pointCount ?? 1, 0 ),
+		] ).then( ( [ zoom, leaves ] ) =>
 		{
+			const itemIds = leaves
+				.map( ( leaf ) => leaf.properties?.['id'] )
+				.filter( ( id ): id is string => typeof id === 'string' );
+
+			// Select first: any pan the selection triggers is issued
+			// against the pre-animation viewport, and the expansion
+			// easeTo below overrides it anyway.
+			callbacks.onClusterSelect( itemIds );
+
 			map.easeTo( {
 				center,
 				zoom,

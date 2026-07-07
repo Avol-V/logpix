@@ -22,6 +22,7 @@ import type { PhotoFeature } from '../../utils/build-photo-features.ts';
 import { buildRouteArrows } from '../../utils/build-route-arrows.ts';
 import { buildRouteLine } from '../../utils/build-route-line.ts';
 import { computeGeoBounds } from '../../utils/compute-geo-bounds.ts';
+import { pickEarliestItemId } from '../../utils/pick-earliest-item-id.ts';
 import type { OverlayDocument } from '../../types/overlay.ts';
 import { renderMapPopupContent } from '../map-popup/map-popup.ts';
 import { OverlayPanel } from '../overlay-panel/overlay-panel.tsx';
@@ -85,6 +86,16 @@ export function MapView()
 		}
 	}
 
+	function handleClusterSelect( itemIds: string[] ): void
+	{
+		const itemId = pickEarliestItemId( itemIds, itemIndexById() );
+
+		if ( itemId !== null )
+		{
+			selectItem( itemId );
+		}
+	}
+
 	function handleWaypointClick( click: OverlayWaypointClick ): void
 	{
 		if ( map === undefined )
@@ -116,7 +127,10 @@ export function MapView()
 			.addTo( map );
 	}
 
-	const markers = createPhotoMarkersController( { onItemClick: handleItemClick } );
+	const markers = createPhotoMarkersController( {
+		onItemClick: handleItemClick,
+		onClusterSelect: handleClusterSelect,
+	} );
 	const thumbnailMarkers = createThumbnailMarkersController( { onItemClick: handleItemClick } );
 	const route = createPhotoRouteController();
 	const overlays = createOverlaysController( { onWaypointClick: handleWaypointClick } );
@@ -371,11 +385,13 @@ export function MapView()
 		if ( item === null || location === undefined )
 		{
 			markers.setHighlight( map, null );
+			thumbnailMarkers.setHighlight( null );
 
 			return;
 		}
 
 		markers.setHighlight( map, highlightFeature( item, [ location.longitude, location.latitude ] ) );
+		thumbnailMarkers.setHighlight( item.id );
 
 		const target: [ number, number ] = [ location.longitude, location.latitude ];
 

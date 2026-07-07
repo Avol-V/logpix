@@ -28,6 +28,8 @@ export type ThumbnailMarkersController = {
 	refresh: ( map: MapLibreMap, itemsById: Map<string, MediaItem> ) => void,
 	/** Removes every thumbnail marker. */
 	clear: () => void,
+	/** Marks the current photo's thumbnail (null clears the mark). */
+	setHighlight: ( itemId: string | null ) => void,
 };
 
 /**
@@ -38,6 +40,40 @@ export function createThumbnailMarkersController(
 ): ThumbnailMarkersController
 {
 	const active = new Map<string, Marker>();
+
+	// Kept across clear/refresh so the highlight survives marker
+	// rebuilds (panning back into view, MAX_THUMBNAIL_MARKERS drops).
+	let highlightedId: string | null = null;
+
+	const applyHighlight = ( marker: Marker | undefined, on: boolean ): void =>
+	{
+		const selectedClass = styles.thumbnailMarkerSelected;
+
+		if ( marker !== undefined && selectedClass !== undefined )
+		{
+			marker.getElement().classList.toggle( selectedClass, on );
+		}
+	};
+
+	const setHighlight = ( itemId: string | null ): void =>
+	{
+		if ( itemId === highlightedId )
+		{
+			return;
+		}
+
+		if ( highlightedId !== null )
+		{
+			applyHighlight( active.get( highlightedId ), false );
+		}
+
+		highlightedId = itemId;
+
+		if ( itemId !== null )
+		{
+			applyHighlight( active.get( itemId ), true );
+		}
+	};
 
 	const clear = (): void =>
 	{
@@ -109,6 +145,12 @@ export function createThumbnailMarkersController(
 			const element = document.createElement( 'div' );
 
 			element.className = styles.thumbnailMarker ?? '';
+
+			if ( itemId === highlightedId && styles.thumbnailMarkerSelected !== undefined )
+			{
+				element.classList.add( styles.thumbnailMarkerSelected );
+			}
+
 			element.addEventListener( 'click', ( event ) =>
 			{
 				event.stopPropagation();
@@ -139,5 +181,6 @@ export function createThumbnailMarkersController(
 	return {
 		refresh,
 		clear,
+		setHighlight,
 	};
 }

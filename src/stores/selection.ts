@@ -1,10 +1,11 @@
-import { createMemo, createRoot, createSignal } from 'solid-js';
+import { batch, createMemo, createRoot, createSignal } from 'solid-js';
 import type { MediaItem } from '../types/media-item.ts';
 import { filteredItems, itemIndexById } from './filter.ts';
 
 const store = createRoot( () =>
 {
 	const [ currentItemId, setCurrentItemId ] = createSignal<string | null>( null );
+	const [ selectionRevision, setSelectionRevision ] = createSignal( 0 );
 
 	const currentItem = createMemo<MediaItem | null>( () =>
 	{
@@ -37,6 +38,8 @@ const store = createRoot( () =>
 		setCurrentItemId,
 		currentItem,
 		currentIndex,
+		selectionRevision,
+		setSelectionRevision,
 	};
 } );
 
@@ -50,11 +53,21 @@ export const currentItem = store.currentItem;
 export const currentIndex = store.currentIndex;
 
 /**
+ * Bumped on every `selectItem` call, even when the id is unchanged —
+ * lets effects react to a re-selection of the current item.
+ */
+export const selectionRevision = store.selectionRevision;
+
+/**
  * Selects an item by id (null clears the selection).
  */
 export function selectItem( id: string | null ): void
 {
-	store.setCurrentItemId( id );
+	batch( () =>
+	{
+		store.setCurrentItemId( id );
+		store.setSelectionRevision( ( revision ) => revision + 1 );
+	} );
 }
 
 /**

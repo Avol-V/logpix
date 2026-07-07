@@ -98,3 +98,11 @@
 	box-shadow: 0 1px 4px var(--color-shadow);
 	cursor: pointer;
 }
+
+/* The current photo's thumbnail: highlight border matching the marker
+   highlight layer, raised above overlapping neighbor markers. */
+.thumbnailMarkerSelected
+{
+	border-color: var(--color-highlight);
+	z-index: 1;
+}

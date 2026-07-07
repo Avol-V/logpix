@@ -1,7 +1,14 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { filteredItems, itemIndexById } from '../../stores/filter.ts';
 import { layoutState, setViewerMode } from '../../stores/layout.ts';
-import { currentIndex, currentItemId, selectByOffset, selectEdge, selectItem } from '../../stores/selection.ts';
+import {
+	currentIndex,
+	currentItemId,
+	selectByOffset,
+	selectEdge,
+	selectItem,
+	selectionRevision,
+} from '../../stores/selection.ts';
 import type { MediaItem } from '../../types/media-item.ts';
 import { isEditableTarget } from '../../utils/is-editable-target.ts';
 import { isSettingsDialogOpen } from '../settings-dialog/settings-dialog.tsx';
@@ -77,9 +84,13 @@ export function PhotoGrid()
 	} );
 
 	// Keep the selected cell visible when the selection moves
-	// (keyboard navigation, marker clicks on the map).
+	// (keyboard navigation, marker clicks on the map). The revision
+	// re-runs this even when the same photo is re-selected, so a marker
+	// re-click scrolls the list back to the current photo.
 	createEffect( () =>
 	{
+		selectionRevision();
+
 		const index = currentIndex();
 
 		if ( index === null || !container )
