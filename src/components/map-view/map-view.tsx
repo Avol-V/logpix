@@ -19,6 +19,7 @@ import type { MapStyleLike } from '../../utils/apply-label-language.ts';
 import { buildOverlayFeatures } from '../../utils/build-overlay-features.ts';
 import { buildPhotoFeatures } from '../../utils/build-photo-features.ts';
 import type { PhotoFeature } from '../../utils/build-photo-features.ts';
+import { buildRouteArrows } from '../../utils/build-route-arrows.ts';
 import { buildRouteLine } from '../../utils/build-route-line.ts';
 import { computeGeoBounds } from '../../utils/compute-geo-bounds.ts';
 import type { OverlayDocument } from '../../types/overlay.ts';
@@ -336,17 +337,21 @@ export function MapView()
 		refreshThumbnailMarkers();
 	} );
 
-	// The connecting line follows the filtered items in capture order.
+	// The connecting line follows the filtered items in capture order,
+	// with one direction arrow per segment.
 	createEffect( () =>
 	{
 		styleGeneration();
 		const feature = settingsState.connectingLine
 			? buildRouteLine( filteredItems() )
 			: null;
+		const arrows = settingsState.connectingLine
+			? buildRouteArrows( filteredItems() )
+			: null;
 
 		if ( mapReady() && map )
 		{
-			route.setData( map, feature );
+			route.setData( map, feature, arrows );
 		}
 	} );
 

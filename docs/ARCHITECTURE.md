@@ -76,7 +76,7 @@ Interpolation (`interpolateLocations`) runs over the whole sorted library before
 `map-view` manages an ordered set of **layer controllers**, each owning its MapLibre sources/layers and exposing `attach` / `detach` / imperative update methods:
 
 1. `overlays-controller` — colored track lines + waypoint circles with the canvas-drawn built-in icon set (bottom).
-2. `photo-route-controller` — the optional connecting line, inserted below the markers.
+2. `photo-route-controller` — the optional connecting line plus a symbol layer with one direction arrow per segment (a chevron placed 20% along the segment from its start photo, bearing computed in mercator space by `buildRouteArrows`), inserted below the markers.
 3. `photo-markers-controller` — clustered GeoJSON source of the filtered, located items + a highlight layer for the current item (top).
 4. `thumbnail-markers-controller` — optional HTML markers with 256px thumbnails, viewport-limited and capped at ~120.
 5. *(post-v1)* an OSM POI controller plugs into the same interface.
