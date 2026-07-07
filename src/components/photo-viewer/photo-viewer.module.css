@@ -4,11 +4,18 @@
 	flex: 1;
 	overflow: hidden;
 	background-color: var(--color-background);
+}
+
+/* Interactive pan/zoom layer; fills the viewer beneath the controls. */
+.surface
+{
+	position: absolute;
+	inset: 0;
 	touch-action: none;
 	cursor: grab;
 }
 
-.viewer:active
+.surface:active
 {
 	cursor: grabbing;
 }

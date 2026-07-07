@@ -255,34 +255,35 @@ export function PhotoViewer()
 	} );
 
 	return (
-		<div
-			ref={container}
-			class={styles.viewer}
-			onWheel={handleWheel}
-			onDblClick={handleDoubleClick}
-			onPointerDown={handlePointerDown}
-			onPointerMove={handlePointerMove}
-			onPointerUp={handlePointerUp}
-			onPointerCancel={handlePointerUp}
-		>
-			<Show when={photoUrl()} fallback={<p class={styles.hint}>No photo selected</p>}>
-				<img
-					class={styles.photo}
-					classList={{ [String( styles.photoLoading )]: naturalSize() === null }}
-					src={photoUrl() ?? ''}
-					alt=""
-					draggable={false}
-					style={{ transform: `translate(${view().x}px, ${view().y}px) scale(${view().scale})` }}
-					onLoad={( event ) => setNaturalSize( {
-						width: event.currentTarget.naturalWidth,
-						height: event.currentTarget.naturalHeight,
-					} )}
-					onError={() => setLoadFailed( true )}
-				/>
-				<Show when={loadFailed()}>
-					<p class={styles.hint}>Cannot load this photo. The file may have been moved or deleted.</p>
+		<div ref={container} class={styles.viewer}>
+			<div
+				class={styles.surface}
+				onWheel={handleWheel}
+				onDblClick={handleDoubleClick}
+				onPointerDown={handlePointerDown}
+				onPointerMove={handlePointerMove}
+				onPointerUp={handlePointerUp}
+				onPointerCancel={handlePointerUp}
+			>
+				<Show when={photoUrl()} fallback={<p class={styles.hint}>No photo selected</p>}>
+					<img
+						class={styles.photo}
+						classList={{ [String( styles.photoLoading )]: naturalSize() === null }}
+						src={photoUrl() ?? ''}
+						alt=""
+						draggable={false}
+						style={{ transform: `translate(${view().x}px, ${view().y}px) scale(${view().scale})` }}
+						onLoad={( event ) => setNaturalSize( {
+							width: event.currentTarget.naturalWidth,
+							height: event.currentTarget.naturalHeight,
+						} )}
+						onError={() => setLoadFailed( true )}
+					/>
+					<Show when={loadFailed()}>
+						<p class={styles.hint}>Cannot load this photo. The file may have been moved or deleted.</p>
+					</Show>
 				</Show>
-			</Show>
+			</div>
 			<div class={styles.controls}>
 				<button
 					type="button"
