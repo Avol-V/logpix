@@ -1,52 +1,9 @@
-.backdrop
+.window
 {
-	position: fixed;
-	inset: 0;
-	z-index: 100;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background-color: var(--color-shadow);
-}
-
-.dialog
-{
-	width: min(560px, calc(100vw - 2 * var(--space-xl)));
-	max-height: calc(100vh - 2 * var(--space-xl));
+	min-height: 100vh;
 	overflow-y: auto;
 	padding: var(--space-l);
-	border-radius: var(--radius-l);
 	background-color: var(--color-surface);
-	box-shadow: 0 8px 32px var(--color-shadow);
-}
-
-.header
-{
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-bottom: var(--space-m);
-}
-
-.title
-{
-	margin: 0;
-	font-size: var(--font-size-title);
-}
-
-.closeButton
-{
-	border: none;
-	background: none;
-	cursor: pointer;
-	color: var(--color-text-muted);
-	font-size: var(--font-size-large);
-	padding: var(--space-xs);
-}
-
-.closeButton:hover
-{
-	color: var(--color-text);
 }
 
 .section
@@ -54,6 +11,12 @@
 	margin-bottom: var(--space-l);
 	padding-top: var(--space-s);
 	border-top: 1px solid var(--color-border);
+}
+
+.section:first-child
+{
+	padding-top: 0;
+	border-top: none;
 }
 
 .sectionTitle

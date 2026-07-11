@@ -17,7 +17,7 @@ import {
 import type { LayoutMode } from '../../stores/layout.ts';
 import { currentItemId } from '../../stores/selection.ts';
 import { settingsState } from '../../stores/settings.ts';
-import { openSettingsDialog } from '../settings-dialog/settings-dialog.tsx';
+import { openSettingsWindow } from '../../windows/open-settings-window.ts';
 import styles from './toolbar.module.css';
 
 const layoutModes: Array<{ mode: LayoutMode, label: string, hint: string }> = [
@@ -187,7 +187,7 @@ export function Toolbar()
 				type="button"
 				class={styles.button}
 				title="Settings (Ctrl/Cmd+,)"
-				onClick={openSettingsDialog}
+				onClick={() => void openSettingsWindow()}
 			>
 				⚙
 			</button>

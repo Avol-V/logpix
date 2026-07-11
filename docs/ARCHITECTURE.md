@@ -6,6 +6,8 @@ A living description of how logpix is put together. The coding conventions live 
 
 Tauri v2 gives us two worlds: the **Rust core** (full system access, true parallelism) and the **webview UI** (SolidJS). The split rule: *anything touching the filesystem or heavy binary data lives in Rust; everything visual and all product logic that benefits from unit testing lives in TypeScript.*
 
+The UI runs in two native windows, each with its own HTML entry (a Vite multi-entry build): the **main window** (`index.html`) and the non-modal **settings window** (`settings.html`), created on demand from the frontend (`windows/open-settings-window.ts`) and focused if already open. Each window is a separate JS context with its own copy of the stores; the settings store keeps the windows in sync over Tauri events (see below). Capabilities are granted per window label (`src-tauri/capabilities/`), and the Rust side closes the settings window together with the main one so it cannot keep the app alive.
+
 **Rust core** (`src-tauri/src/`):
 
 | Module | Responsibility |
@@ -23,6 +25,8 @@ Tauri v2 gives us two worlds: the **Rust core** (full system access, true parall
 - `components/` — one directory per component (`*.tsx` + `*.module.css`).
 - `stores/` — SolidJS stores, one per concern: `library` (scan state, items), `filter` (day/range filtering, sorted + interpolated pipeline), `selection` (current item), `layout` (split/photos/map, viewer mode), `overlays` (loaded documents, visibility), `settings` (persisted settings).
 - `ipc/` — one typed wrapper module per Tauri command or event stream.
+- `constants/` — shared constant values and default-value factories, one export per module.
+- `windows/` — native-window management (opening/focusing the settings window).
 - `utils/` — pure functions (one export per module, all unit-tested with the Node.js test runner): filtering, day grouping, interpolation, route building, GPX/KML parsing, style label rewriting, formatting.
 
 Full-size photos and thumbnails are displayed via Tauri's **asset protocol** (`convertFileSrc`); image bytes never travel through IPC JSON. The opened directory and the thumbnail stores are added to the asset scope at runtime.
@@ -35,7 +39,7 @@ Full-size photos and thumbnails are displayed via Tauri's **asset protocol** (`c
 | `cancel_scan` | `(scanId) -> void` | Sets the scan's cancellation flag. |
 | `get_thumbnail` | `(path, size: 256\|512, root, useDiskCache) -> path` | Returns a thumbnail path (generating on miss); the frontend converts it to an asset URL. `root` groups thumbnails for per-directory clearing. |
 | `read_overlay_file` | `(path) -> { kind: 'gpx'\|'kml', xmlText }` | KMZ is unzipped in Rust; XML parsing happens in the webview via `DOMParser`. |
-| `get_cache_info` | `() -> { metadataBytes, thumbnailBytes, roots: [...] }` | For the settings dialog. |
+| `get_cache_info` | `() -> { metadataBytes, thumbnailBytes, roots: [...] }` | For the settings window. |
 | `clear_metadata_cache` / `clear_thumbnail_cache` | `(root?) -> void` | All, or per root directory. |
 | `load_settings` / `save_settings` | JSON blob | The frontend owns the schema (`stores/settings.ts`). |
 
@@ -48,6 +52,11 @@ Scan events (batched to keep IPC cheap at 20k-photo scale):
 - `scan:done` — `{ scanId, total, cancelled, errors }`.
 
 Events can arrive before the `scan_directory` invoke resolves with the scan id; the library store buffers them and replays once the id is known.
+
+Settings sync events (webview → webview, keeping the per-window store copies identical):
+
+- `settings:sync` — `{ source: <window label>, settings: <full snapshot> }`, broadcast on every local mutation; windows ignore their own label (`emit` echoes to the emitter) and apply foreign snapshots through `sanitizeSettings` without re-saving or re-emitting. Disk persistence stays debounced in whichever window made the change.
+- `settings:request` — `{ source }`, sent by the settings window on startup; the main window answers with a `settings:sync`, which is fresher than the disk file while a save debounce is pending.
 
 ## Data model
 

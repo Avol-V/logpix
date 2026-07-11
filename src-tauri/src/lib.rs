@@ -44,6 +44,17 @@ pub fn run() {
 				.allow_directory(&persistent_dir, true)?;
 			Ok(())
 		})
+		.on_window_event(|window, event| {
+			// The settings window has no life of its own: close it together
+			// with the main window, otherwise it would keep the app alive.
+			if window.label() == "main" {
+				if let tauri::WindowEvent::Destroyed = event {
+					if let Some(settings_window) = window.app_handle().get_webview_window("settings") {
+						let _ = settings_window.close();
+					}
+				}
+			}
+		})
 		.run(tauri::generate_context!())
 		.expect("error while running tauri application");
 }

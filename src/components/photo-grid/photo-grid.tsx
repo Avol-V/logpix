@@ -11,7 +11,6 @@ import {
 } from '../../stores/selection.ts';
 import type { MediaItem } from '../../types/media-item.ts';
 import { isEditableTarget } from '../../utils/is-editable-target.ts';
-import { isSettingsDialogOpen } from '../settings-dialog/settings-dialog.tsx';
 import { thumbnailLoader } from './thumbnail-loader.ts';
 import styles from './photo-grid.module.css';
 
@@ -113,10 +112,8 @@ export function PhotoGrid()
 
 	const handleKeyDown = ( event: KeyboardEvent ): void =>
 	{
-		// The photo pane is hidden in map-only layout mode; the settings
-		// dialog owns the keyboard while it is open.
+		// The photo pane is hidden in map-only layout mode.
 		if ( layoutState.layoutMode === 'map'
-			|| isSettingsDialogOpen()
 			|| isEditableTarget( event.target ) )
 		{
 			return;

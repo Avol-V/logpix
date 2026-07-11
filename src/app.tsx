@@ -4,12 +4,6 @@ import { MapView } from './components/map-view/map-view.tsx';
 import { PhotoGrid } from './components/photo-grid/photo-grid.tsx';
 import { PhotoViewer } from './components/photo-viewer/photo-viewer.tsx';
 import { ScanErrorsNotice } from './components/scan-errors-notice/scan-errors-notice.tsx';
-import {
-	SettingsDialog,
-	closeSettingsDialog,
-	isSettingsDialogOpen,
-	openSettingsDialog,
-} from './components/settings-dialog/settings-dialog.tsx';
 import { SplitLayout } from './components/split-layout/split-layout.tsx';
 import { StatusBar } from './components/status-bar/status-bar.tsx';
 import { Toolbar } from './components/toolbar/toolbar.tsx';
@@ -17,8 +11,9 @@ import { filteredItems } from './stores/filter.ts';
 import { layoutState, setLayoutMode, setSplitRatio, viewerMode } from './stores/layout.ts';
 import { currentItemId, selectItem } from './stores/selection.ts';
 import { initLibrary, openDirectory } from './stores/library.ts';
-import { initSettings, settingsLoaded } from './stores/settings.ts';
+import { initSettings, initSettingsSync, settingsLoaded } from './stores/settings.ts';
 import { isEditableTarget } from './utils/is-editable-target.ts';
+import { openSettingsWindow } from './windows/open-settings-window.ts';
 import styles from './app.module.css';
 
 /**
@@ -33,6 +28,7 @@ export function App()
 		void ( async () =>
 		{
 			await initSettings();
+			await initSettingsSync();
 			await initLibrary();
 		} )();
 
@@ -49,18 +45,7 @@ export function App()
 			if ( ( event.metaKey || event.ctrlKey ) && event.key === ',' )
 			{
 				event.preventDefault();
-				openSettingsDialog();
-
-				return;
-			}
-
-			if ( isSettingsDialogOpen() )
-			{
-				if ( event.key === 'Escape' )
-				{
-					event.preventDefault();
-					closeSettingsDialog();
-				}
+				void openSettingsWindow();
 
 				return;
 			}
@@ -124,7 +109,6 @@ export function App()
 					/>
 				</main>
 				<StatusBar />
-				<SettingsDialog />
 			</Show>
 		</div>
 	);

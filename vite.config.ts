@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import solid from 'vite-plugin-solid';
 
@@ -23,5 +24,13 @@ export default defineConfig( {
 		// Everything ships inside the app bundle; code-splitting brings
 		// nothing, and maplibre-gl alone exceeds the default limit.
 		chunkSizeWarningLimit: 1500,
+		// Two HTML entries: the main window and the native settings
+		// window. Paths resolve from the config file, not from `root`.
+		rollupOptions: {
+			input: {
+				index: fileURLToPath( new URL( './src/index.html', import.meta.url ) ),
+				settings: fileURLToPath( new URL( './src/settings.html', import.meta.url ) ),
+			},
+		},
 	},
 } );

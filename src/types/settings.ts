@@ -1,0 +1,28 @@
+import type { LabelLanguageMode } from '../utils/apply-label-language.ts';
+import type { LayoutMode, PaneOrder, SplitOrientation } from '../stores/layout.ts';
+
+/**
+ * Persisted layout portion of the settings (managed implicitly by the
+ * UI through the layout store).
+ */
+export type LayoutSettings = {
+	mode: LayoutMode,
+	splitOrientation: SplitOrientation,
+	paneOrder: PaneOrder,
+	splitRatio: number,
+};
+
+/**
+ * The full persisted settings object. Stored as a single JSON file in
+ * the OS config directory; the Rust core treats it as an opaque blob.
+ */
+export type Settings = {
+	metadataCacheEnabled: boolean,
+	thumbnailCacheEnabled: boolean,
+	labelLanguageMode: LabelLanguageMode,
+	markerThumbnails: boolean,
+	connectingLine: boolean,
+	interpolateLocations: boolean,
+	recentDirectories: string[],
+	layout: LayoutSettings,
+};
