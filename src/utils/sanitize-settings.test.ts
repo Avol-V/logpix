@@ -45,6 +45,21 @@ test( 'falls back on unknown enum values', () =>
 	assert.strictEqual( sanitized.layout.paneOrder, 'map-first' );
 } );
 
+test( 'accepts only known theme values', () =>
+{
+	for ( const theme of [ 'system', 'light', 'dark' ] )
+	{
+		assert.strictEqual( sanitizeSettings( { theme } ).theme, theme );
+	}
+
+	for ( const bad of [ 'blue', 42, true, null ] )
+	{
+		assert.strictEqual( sanitizeSettings( { theme: bad } ).theme, defaultSettings().theme );
+	}
+
+	assert.strictEqual( sanitizeSettings( {} ).theme, defaultSettings().theme );
+} );
+
 test( 'filters and caps the recent-directories list', () =>
 {
 	const paths = Array.from( { length: 15 }, ( _, index ) => `/photos/${index}` );

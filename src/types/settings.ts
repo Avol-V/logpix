@@ -1,4 +1,5 @@
 import type { LabelLanguageMode } from '../utils/apply-label-language.ts';
+import type { ThemePreference } from '../utils/apply-theme.ts';
 import type { LayoutMode, PaneOrder, SplitOrientation } from '../stores/layout.ts';
 
 /**
@@ -17,6 +18,7 @@ export type LayoutSettings = {
  * the OS config directory; the Rust core treats it as an opaque blob.
  */
 export type Settings = {
+	theme: ThemePreference,
 	metadataCacheEnabled: boolean,
 	thumbnailCacheEnabled: boolean,
 	labelLanguageMode: LabelLanguageMode,

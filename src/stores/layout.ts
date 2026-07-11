@@ -62,6 +62,14 @@ export function setLayoutMode( mode: LayoutMode ): void
 }
 
 /**
+ * Sets the split direction directly.
+ */
+export function setSplitOrientation( orientation: SplitOrientation ): void
+{
+	updateLayoutSettings( { splitOrientation: orientation } );
+}
+
+/**
  * Toggles the split between horizontal and vertical.
  */
 export function toggleSplitOrientation(): void
@@ -69,6 +77,14 @@ export function toggleSplitOrientation(): void
 	updateLayoutSettings( {
 		splitOrientation: ( layoutState.splitOrientation === 'horizontal' ) ? 'vertical' : 'horizontal',
 	} );
+}
+
+/**
+ * Sets which pane comes first in the split directly.
+ */
+export function setPaneOrder( order: PaneOrder ): void
+{
+	updateLayoutSettings( { paneOrder: order } );
 }
 
 /**

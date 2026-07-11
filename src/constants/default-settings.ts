@@ -6,6 +6,7 @@ import type { Settings } from '../types/settings.ts';
 export function defaultSettings(): Settings
 {
 	return {
+		theme: 'system',
 		metadataCacheEnabled: true,
 		thumbnailCacheEnabled: true,
 		labelLanguageMode: 'latin-local',

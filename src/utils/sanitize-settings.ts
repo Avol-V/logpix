@@ -22,6 +22,7 @@ export function sanitizeSettings( raw: unknown ): Settings
 		: {};
 
 	return {
+		theme: pickOneOf( candidate['theme'], [ 'system', 'light', 'dark' ], defaults.theme ),
 		metadataCacheEnabled: pickBoolean( candidate['metadataCacheEnabled'], defaults.metadataCacheEnabled ),
 		thumbnailCacheEnabled: pickBoolean( candidate['thumbnailCacheEnabled'], defaults.thumbnailCacheEnabled ),
 		labelLanguageMode: pickOneOf(

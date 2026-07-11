@@ -11,7 +11,8 @@ import { filteredItems } from './stores/filter.ts';
 import { layoutState, setLayoutMode, setSplitRatio, viewerMode } from './stores/layout.ts';
 import { currentItemId, selectItem } from './stores/selection.ts';
 import { initLibrary, openDirectory } from './stores/library.ts';
-import { initSettings, initSettingsSync, settingsLoaded } from './stores/settings.ts';
+import { initSettings, initSettingsSync, settingsLoaded, settingsState } from './stores/settings.ts';
+import { applyTheme } from './utils/apply-theme.ts';
 import { isEditableTarget } from './utils/is-editable-target.ts';
 import { openSettingsWindow } from './windows/open-settings-window.ts';
 import styles from './app.module.css';
@@ -62,6 +63,16 @@ export function App()
 
 		window.addEventListener( 'keydown', handleKeyDown );
 		onCleanup( () => window.removeEventListener( 'keydown', handleKeyDown ) );
+	} );
+
+	// Apply the theme preference app-wide once the settings are loaded
+	// and whenever it changes (locally or via a sync from another window).
+	createEffect( () =>
+	{
+		if ( settingsLoaded() )
+		{
+			void applyTheme( settingsState.theme );
+		}
 	} );
 
 	// Keep a valid selection: pick the first item when nothing is
