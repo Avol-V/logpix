@@ -53,7 +53,9 @@ pub fn run() {
 			// with the main window, otherwise it would keep the app alive.
 			if window.label() == "main" {
 				if let tauri::WindowEvent::Destroyed = event {
-					if let Some(settings_window) = window.app_handle().get_webview_window("settings") {
+					if let Some(settings_window) =
+						window.app_handle().get_webview_window("settings")
+					{
 						let _ = settings_window.close();
 					}
 				}
