@@ -139,4 +139,5 @@
 	white-space: nowrap;
 	direction: rtl;
 	text-align: left;
+	user-select: text;
 }

@@ -16,6 +16,7 @@
 	flex: none;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	user-select: text;
 }
 
 .muted
