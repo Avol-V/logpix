@@ -33,6 +33,16 @@ export function sanitizeSettings( raw: unknown ): Settings
 		markerThumbnails: pickBoolean( candidate['markerThumbnails'], defaults.markerThumbnails ),
 		connectingLine: pickBoolean( candidate['connectingLine'], defaults.connectingLine ),
 		interpolateLocations: pickBoolean( candidate['interpolateLocations'], defaults.interpolateLocations ),
+		updateCheckInterval: pickOneOf(
+			candidate['updateCheckInterval'],
+			[ 'never', 'daily', 'weekly', 'monthly' ],
+			defaults.updateCheckInterval,
+		),
+		updateCheckLastAt: pickTimestamp( candidate['updateCheckLastAt'], defaults.updateCheckLastAt ),
+		updateCheckSkippedVersion: pickString(
+			candidate['updateCheckSkippedVersion'],
+			defaults.updateCheckSkippedVersion,
+		),
 		recentDirectories: pickStringArray( candidate['recentDirectories'] ).slice( 0, MAX_RECENT_DIRECTORIES ),
 		layout: {
 			mode: pickOneOf( layoutCandidate['mode'], [ 'split', 'photos', 'map' ], defaults.layout.mode ),
@@ -80,4 +90,16 @@ function pickStringArray( value: unknown ): string[]
 function pickRatio( value: unknown, fallback: number ): number
 {
 	return ( ( typeof value === 'number' ) && value > 0 && value < 1 ) ? value : fallback;
+}
+
+function pickString( value: unknown, fallback: string ): string
+{
+	return ( typeof value === 'string' ) ? value : fallback;
+}
+
+function pickTimestamp( value: unknown, fallback: number ): number
+{
+	return ( ( typeof value === 'number' ) && Number.isFinite( value ) && value >= 0 )
+		? value
+		: fallback;
 }

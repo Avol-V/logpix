@@ -13,6 +13,9 @@ export function defaultSettings(): Settings
 		markerThumbnails: false,
 		connectingLine: false,
 		interpolateLocations: false,
+		updateCheckInterval: 'weekly',
+		updateCheckLastAt: 0,
+		updateCheckSkippedVersion: '',
 		recentDirectories: [],
 		layout: {
 			mode: 'split',

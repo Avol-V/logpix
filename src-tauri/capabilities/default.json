@@ -13,12 +13,21 @@
 		"core:window:allow-set-focus",
 		"core:window:allow-unminimize",
 		"clipboard-manager:allow-write-text",
+		"dialog:allow-ask",
 		"opener:allow-reveal-item-in-dir",
 		{
 			"identifier": "opener:allow-open-path",
 			"allow": [
 				{
 					"path": "**"
+				}
+			]
+		},
+		{
+			"identifier": "opener:allow-open-url",
+			"allow": [
+				{
+					"url": "https://github.com/Avol-V/logpix/*"
 				}
 			]
 		}

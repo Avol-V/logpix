@@ -34,6 +34,12 @@ export async function setupAppMenu(): Promise<void>
 				text: 'About logpix',
 				action: () => void openSettingsWindow( 'about' ),
 			},
+			{
+				// The About tab hosts the manual "Check now" action and
+				// the update-check settings.
+				text: 'Check for Updates…',
+				action: () => void openSettingsWindow( 'about' ),
+			},
 			{ item: 'Separator' },
 			{
 				text: 'Settings…',

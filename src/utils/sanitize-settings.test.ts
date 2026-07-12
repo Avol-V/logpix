@@ -60,6 +60,67 @@ test( 'accepts only known theme values', () =>
 	assert.strictEqual( sanitizeSettings( {} ).theme, defaultSettings().theme );
 } );
 
+test( 'accepts only known update-check intervals', () =>
+{
+	for ( const interval of [ 'never', 'daily', 'weekly', 'monthly' ] )
+	{
+		assert.strictEqual(
+			sanitizeSettings( { updateCheckInterval: interval } ).updateCheckInterval,
+			interval,
+		);
+	}
+
+	for ( const bad of [ 'hourly', 42, true, null ] )
+	{
+		assert.strictEqual(
+			sanitizeSettings( { updateCheckInterval: bad } ).updateCheckInterval,
+			defaultSettings().updateCheckInterval,
+		);
+	}
+
+	assert.strictEqual(
+		sanitizeSettings( {} ).updateCheckInterval,
+		defaultSettings().updateCheckInterval,
+	);
+} );
+
+test( 'accepts only non-negative finite update-check timestamps', () =>
+{
+	assert.strictEqual( sanitizeSettings( { updateCheckLastAt: 0 } ).updateCheckLastAt, 0 );
+	assert.strictEqual(
+		sanitizeSettings( { updateCheckLastAt: 1751500800000 } ).updateCheckLastAt,
+		1751500800000,
+	);
+
+	for ( const bad of [ -1, Number.NaN, Number.POSITIVE_INFINITY, '123', true, null ] )
+	{
+		assert.strictEqual(
+			sanitizeSettings( { updateCheckLastAt: bad } ).updateCheckLastAt,
+			defaultSettings().updateCheckLastAt,
+		);
+	}
+} );
+
+test( 'accepts only strings for the skipped update version', () =>
+{
+	assert.strictEqual(
+		sanitizeSettings( { updateCheckSkippedVersion: '' } ).updateCheckSkippedVersion,
+		'',
+	);
+	assert.strictEqual(
+		sanitizeSettings( { updateCheckSkippedVersion: 'v1.2.3' } ).updateCheckSkippedVersion,
+		'v1.2.3',
+	);
+
+	for ( const bad of [ 42, true, null, [ 'v1' ] ] )
+	{
+		assert.strictEqual(
+			sanitizeSettings( { updateCheckSkippedVersion: bad } ).updateCheckSkippedVersion,
+			defaultSettings().updateCheckSkippedVersion,
+		);
+	}
+} );
+
 test( 'filters and caps the recent-directories list', () =>
 {
 	const paths = Array.from( { length: 15 }, ( _, index ) => `/photos/${index}` );

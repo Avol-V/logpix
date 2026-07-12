@@ -14,6 +14,12 @@ export type LayoutSettings = {
 };
 
 /**
+ * How often the startup update check is allowed to query GitHub for a
+ * newer release; 'never' disables the check entirely.
+ */
+export type UpdateCheckInterval = 'never' | 'daily' | 'weekly' | 'monthly';
+
+/**
  * The full persisted settings object. Stored as a single JSON file in
  * the OS config directory; the Rust core treats it as an opaque blob.
  */
@@ -25,6 +31,11 @@ export type Settings = {
 	markerThumbnails: boolean,
 	connectingLine: boolean,
 	interpolateLocations: boolean,
+	updateCheckInterval: UpdateCheckInterval,
+	// Epoch milliseconds of the last successful update check; 0 = never.
+	updateCheckLastAt: number,
+	// Release tag the user dismissed with "Skip This Version"; '' = none.
+	updateCheckSkippedVersion: string,
 	recentDirectories: string[],
 	layout: LayoutSettings,
 };

@@ -13,6 +13,7 @@ import { currentItemId, selectItem } from './stores/selection.ts';
 import { setupAppMenu } from './menu/setup-app-menu.ts';
 import { initLibrary, openDirectory } from './stores/library.ts';
 import { initSettings, initSettingsSync, settingsLoaded, settingsState } from './stores/settings.ts';
+import { runStartupUpdateCheck } from './update-check/run-startup-update-check.ts';
 import { applyTheme } from './utils/apply-theme.ts';
 import { isEditableTarget } from './utils/is-editable-target.ts';
 import { isMacos } from './utils/is-macos.ts';
@@ -34,6 +35,7 @@ export function App()
 			await initSettingsSync();
 			await initLibrary();
 			await setupAppMenu();
+			runStartupUpdateCheck();
 		} )();
 
 		// On macOS the same chords belong to the native menu accelerators;
