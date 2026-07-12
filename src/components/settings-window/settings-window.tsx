@@ -1,36 +1,29 @@
 import { For, Match, Show, Switch, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
+import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { SETTINGS_SHOW_TAB_EVENT } from '../../constants/settings-show-tab-event.ts';
 import { clearMetadataCache } from '../../ipc/clear-metadata-cache.ts';
 import { clearThumbnailCache } from '../../ipc/clear-thumbnail-cache.ts';
 import { getCacheInfo } from '../../ipc/get-cache-info.ts';
 import { settingsState, updateSettings } from '../../stores/settings.ts';
 import type { CacheInfo } from '../../types/cache-info.ts';
+import { settingsTabIds } from '../../types/settings-tab.ts';
+import type { SettingsTab } from '../../types/settings-tab.ts';
 import type { LabelLanguageMode } from '../../utils/apply-label-language.ts';
 import { applyTheme } from '../../utils/apply-theme.ts';
 import { formatBytes } from '../../utils/format-bytes.ts';
+import { isSettingsTab } from '../../utils/is-settings-tab.ts';
+import { AboutSection } from './about-section.tsx';
 import { AppearanceSection } from './appearance-section.tsx';
 import styles from './settings-window.module.css';
 
-type SettingsTab = 'appearance' | 'map' | 'photos' | 'caching';
-
-const settingsTabs: Array<{ id: SettingsTab, label: string }> = [
-	{
-		id: 'appearance',
-		label: 'Appearance',
-	},
-	{
-		id: 'map',
-		label: 'Map',
-	},
-	{
-		id: 'photos',
-		label: 'Photos',
-	},
-	{
-		id: 'caching',
-		label: 'Caching',
-	},
-];
+const settingsTabLabels: Record<SettingsTab, string> = {
+	appearance: 'Appearance',
+	map: 'Map',
+	photos: 'Photos',
+	caching: 'Caching',
+	about: 'About',
+};
 
 const labelLanguageModes: Array<{ value: LabelLanguageMode, label: string }> = [
 	{
@@ -47,15 +40,21 @@ const labelLanguageModes: Array<{ value: LabelLanguageMode, label: string }> = [
 	},
 ];
 
+type SettingsWindowProps = {
+	initialTab?: SettingsTab,
+};
+
 /**
  * Root component of the native settings window: appearance (theme and
- * layout), map options, photo options and caching controls with usage
- * info, split into tabs. Changes are applied to the shared settings
- * store and broadcast to the other windows.
+ * layout), map options, photo options, caching controls with usage
+ * info and the About tab, split into tabs. Changes are applied to the
+ * shared settings store and broadcast to the other windows. The active
+ * tab starts at `initialTab` and can be switched from outside via the
+ * `settings:show-tab` event (used by the macOS "About logpix" item).
  */
-export function SettingsWindow()
+export function SettingsWindow( props: SettingsWindowProps )
 {
-	const [ activeTab, setActiveTab ] = createSignal<SettingsTab>( 'appearance' );
+	const [ activeTab, setActiveTab ] = createSignal<SettingsTab>( props.initialTab ?? 'appearance' );
 	const [ cacheInfo, setCacheInfo ] = createSignal<CacheInfo | null>( null );
 
 	// Apply the theme instantly on a change made in this window instead
@@ -100,21 +99,33 @@ export function SettingsWindow()
 
 		window.addEventListener( 'keydown', handleKeyDown );
 		onCleanup( () => window.removeEventListener( 'keydown', handleKeyDown ) );
+
+		// Tab switch requests from the other windows (the payload is
+		// validated: events are a cross-window boundary).
+		const unlistenShowTab = listen<{ tab: unknown }>( SETTINGS_SHOW_TAB_EVENT, ( event ) =>
+		{
+			if ( isSettingsTab( event.payload.tab ) )
+			{
+				setActiveTab( event.payload.tab );
+			}
+		} );
+
+		onCleanup( () => void unlistenShowTab.then( ( unlisten ) => unlisten() ) );
 	} );
 
 	return (
 		<div class={styles.window}>
 			<nav class={styles.tabs} role="tablist">
-				<For each={settingsTabs}>
-					{( tab ) => (
+				<For each={settingsTabIds}>
+					{( tabId ) => (
 						<button
 							type="button"
 							role="tab"
-							aria-selected={activeTab() === tab.id}
-							class={`${styles.tab} ${( activeTab() === tab.id ) ? styles.tabActive : ''}`}
-							onClick={() => setActiveTab( tab.id )}
+							aria-selected={activeTab() === tabId}
+							class={`${styles.tab} ${( activeTab() === tabId ) ? styles.tabActive : ''}`}
+							onClick={() => setActiveTab( tabId )}
 						>
-							{tab.label}
+							{settingsTabLabels[tabId]}
 						</button>
 					)}
 				</For>
@@ -255,6 +266,10 @@ export function SettingsWindow()
 							)}
 						</Show>
 					</section>
+				</Match>
+
+				<Match when={activeTab() === 'about'}>
+					<AboutSection />
 				</Match>
 			</Switch>
 		</div>

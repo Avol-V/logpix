@@ -10,10 +10,12 @@ import { Toolbar } from './components/toolbar/toolbar.tsx';
 import { filteredItems } from './stores/filter.ts';
 import { layoutState, setLayoutMode, setSplitRatio, viewerMode } from './stores/layout.ts';
 import { currentItemId, selectItem } from './stores/selection.ts';
+import { setupAppMenu } from './menu/setup-app-menu.ts';
 import { initLibrary, openDirectory } from './stores/library.ts';
 import { initSettings, initSettingsSync, settingsLoaded, settingsState } from './stores/settings.ts';
 import { applyTheme } from './utils/apply-theme.ts';
 import { isEditableTarget } from './utils/is-editable-target.ts';
+import { isMacos } from './utils/is-macos.ts';
 import { openSettingsWindow } from './windows/open-settings-window.ts';
 import styles from './app.module.css';
 
@@ -31,11 +33,17 @@ export function App()
 			await initSettings();
 			await initSettingsSync();
 			await initLibrary();
+			await setupAppMenu();
 		} )();
+
+		// On macOS the same chords belong to the native menu accelerators;
+		// a DOM handler with `preventDefault` would starve them.
+		const nativeMenuActive = isMacos();
 
 		const handleKeyDown = ( event: KeyboardEvent ): void =>
 		{
-			if ( ( event.metaKey || event.ctrlKey ) && event.key.toLowerCase() === 'o' )
+			if ( !nativeMenuActive
+				&& ( event.metaKey || event.ctrlKey ) && event.key.toLowerCase() === 'o' )
 			{
 				event.preventDefault();
 				void openDirectory();
@@ -43,7 +51,8 @@ export function App()
 				return;
 			}
 
-			if ( ( event.metaKey || event.ctrlKey ) && event.key === ',' )
+			if ( !nativeMenuActive
+				&& ( event.metaKey || event.ctrlKey ) && event.key === ',' )
 			{
 				event.preventDefault();
 				void openSettingsWindow();

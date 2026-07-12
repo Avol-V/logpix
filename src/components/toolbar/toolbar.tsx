@@ -17,6 +17,7 @@ import {
 import type { LayoutMode } from '../../stores/layout.ts';
 import { currentItemId } from '../../stores/selection.ts';
 import { settingsState } from '../../stores/settings.ts';
+import { isMacos } from '../../utils/is-macos.ts';
 import { openSettingsWindow } from '../../windows/open-settings-window.ts';
 import styles from './toolbar.module.css';
 
@@ -75,7 +76,7 @@ export function Toolbar()
 			<button
 				type="button"
 				class={styles.button}
-				title="Open a directory of photos (Ctrl/Cmd+O)"
+				title={`Open a directory of photos (${isMacos() ? '⌘ ' : 'Ctrl+'}O)`}
 				onClick={() => void openDirectory()}
 			>
 				Open Directory…
@@ -186,7 +187,7 @@ export function Toolbar()
 			<button
 				type="button"
 				class={styles.button}
-				title="Settings (Ctrl/Cmd+,)"
+				title={`Settings (${isMacos() ? '⌘ ' : 'Ctrl+'},)`}
 				onClick={() => void openSettingsWindow()}
 			>
 				⚙

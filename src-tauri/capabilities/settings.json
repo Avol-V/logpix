@@ -8,6 +8,7 @@
 	"permissions": [
 		"core:default",
 		"core:app:allow-set-app-theme",
-		"core:window:allow-close"
+		"core:window:allow-close",
+		"opener:default"
 	]
 }

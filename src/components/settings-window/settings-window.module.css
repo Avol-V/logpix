@@ -72,6 +72,13 @@
 	font: inherit;
 }
 
+.aboutName
+{
+	padding: var(--space-xs) 0;
+	font-size: var(--font-size-large);
+	font-weight: 600;
+}
+
 .cacheInfo
 {
 	margin-top: var(--space-s);

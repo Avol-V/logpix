@@ -96,6 +96,15 @@ export function rememberRecentDirectory( path: string ): void
 }
 
 /**
+ * Empties the recent-directories list (the "Clear Menu" action of the
+ * native Open Recent submenu).
+ */
+export function clearRecentDirectories(): void
+{
+	updateSettings( { recentDirectories: [] } );
+}
+
+/**
  * Subscribes this window to cross-window settings synchronization.
  * Snapshots broadcast by other windows are applied to the local store
  * without scheduling a save or re-emitting; `settings:request` from
