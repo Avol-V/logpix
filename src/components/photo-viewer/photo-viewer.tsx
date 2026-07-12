@@ -1,5 +1,6 @@
 import { Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { getPhotoUrl } from '../../ipc/get-photo-url.ts';
+import { showPhotoContextMenu } from '../../menu/show-photo-context-menu.ts';
 import { filteredItems } from '../../stores/filter.ts';
 import { layoutState, setViewerMode } from '../../stores/layout.ts';
 import { currentIndex, currentItem, selectByOffset } from '../../stores/selection.ts';
@@ -177,6 +178,20 @@ export function PhotoViewer()
 		}
 	};
 
+	const handleContextMenu = ( event: MouseEvent ): void =>
+	{
+		// Always suppress the default webview menu, even on the
+		// "No photo selected" fallback surface.
+		event.preventDefault();
+
+		const item = currentItem();
+
+		if ( item !== null )
+		{
+			void showPhotoContextMenu( item );
+		}
+	};
+
 	const handleKeyDown = ( event: KeyboardEvent ): void =>
 	{
 		// The photo pane is hidden in map-only layout mode.
@@ -261,6 +276,7 @@ export function PhotoViewer()
 				onPointerMove={handlePointerMove}
 				onPointerUp={handlePointerUp}
 				onPointerCancel={handlePointerUp}
+				onContextMenu={handleContextMenu}
 			>
 				<Show when={photoUrl()} fallback={<p class={styles.hint}>No photo selected</p>}>
 					<img

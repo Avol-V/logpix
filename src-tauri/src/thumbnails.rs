@@ -188,7 +188,7 @@ fn write_jpeg(image: &DynamicImage, path: &Path) -> Result<(), String> {
 }
 
 /// Applies an EXIF orientation (1..=8) so the pixels match the intended view.
-fn apply_orientation(image: DynamicImage, orientation: u32) -> DynamicImage {
+pub(crate) fn apply_orientation(image: DynamicImage, orientation: u32) -> DynamicImage {
 	match orientation {
 		2 => image.fliph(),
 		3 => image.rotate180(),

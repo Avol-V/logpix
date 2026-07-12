@@ -11,6 +11,16 @@
 		"dialog:default",
 		"core:webview:allow-create-webview-window",
 		"core:window:allow-set-focus",
-		"core:window:allow-unminimize"
+		"core:window:allow-unminimize",
+		"clipboard-manager:allow-write-text",
+		"opener:allow-reveal-item-in-dir",
+		{
+			"identifier": "opener:allow-open-path",
+			"allow": [
+				{
+					"path": "**"
+				}
+			]
+		}
 	]
 }

@@ -14,11 +14,13 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
 	tauri::Builder::default()
+		.plugin(tauri_plugin_clipboard_manager::init())
 		.plugin(tauri_plugin_dialog::init())
 		.plugin(tauri_plugin_opener::init())
 		.plugin(tauri_plugin_os::init())
 		.manage(scanner::ScanRegistry::default())
 		.invoke_handler(tauri::generate_handler![
+			commands::clipboard::copy_image_to_clipboard,
 			commands::scan::scan_directory,
 			commands::scan::cancel_scan,
 			commands::thumbnails::get_thumbnail,

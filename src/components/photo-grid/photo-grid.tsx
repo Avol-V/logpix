@@ -1,4 +1,5 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
+import { showPhotoContextMenu } from '../../menu/show-photo-context-menu.ts';
 import { filteredItems, itemIndexById } from '../../stores/filter.ts';
 import { layoutState, setViewerMode } from '../../stores/layout.ts';
 import {
@@ -196,6 +197,12 @@ export function PhotoGrid()
 								}}
 								onClick={() => selectItem( item.id )}
 								onDblClick={() => openItem( item.id )}
+								onContextMenu={( event ) =>
+								{
+									event.preventDefault();
+									selectItem( item.id );
+									void showPhotoContextMenu( item );
+								}}
 							>
 								<CellThumbnail item={item} />
 								<div class={styles.caption}>{captionTime( item )}</div>
