@@ -1,6 +1,6 @@
 [package]
 name = "logpix"
-version = "0.1.0"
+version = "0.2.0"
 description = "Cross-platform desktop app for viewing photos tied to their locations on a map"
 authors = ["Andrey Volynkin"]
 license = "MIT"
